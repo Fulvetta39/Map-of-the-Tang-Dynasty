@@ -1,0 +1,20 @@
+{
+  "cities": [
+    {
+      "id": "tang-changan",
+      "dynasty": "唐",
+      "name": "长安",
+      "title": "唐长安城",
+      "period": "隋开皇二年（582）至唐天祐元年（904）· 可按年份切换",
+      "center": [34.2435, 108.9420],
+      "zoom": 13,
+      "defaultYear": 742,
+      "yearRange": [582, 904],
+      "minZoom": 11,
+      "maxZoom": 19,
+      "data": "data/tang-changan/",
+      "sources": "https://github.com/Fulvetta39/Map-of-the-Tang-Dynasty/blob/main/cities/tang-changan/SOURCES.md",
+      "calibration": "https://github.com/Fulvetta39/Map-of-the-Tang-Dynasty/blob/main/cities/tang-changan/CALIBRATION.md"
+    }
+  ]
+}

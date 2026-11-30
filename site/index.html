@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>历代都城地图 · 唐长安城</title>
+  <meta name="description" content="可缩放的唐长安城复原地图：外郭城、宫城、皇城、一百零八坊、东西市、大明宫、兴庆宫及寺观宅第，坐标与今日西安对齐，数据逐项注明出处。">
+  <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">
+      <span class="seal">图</span>
+      <div>
+        <h1 id="city-title">唐长安城</h1>
+        <p id="city-period" class="sub"></p>
+      </div>
+    </div>
+    <div class="tools">
+      <label class="visually-hidden" for="city-select">选择城市</label>
+      <select id="city-select" title="选择朝代与城市"></select>
+      <div class="search">
+        <label class="visually-hidden" for="search">搜索坊名、寺观、城门</label>
+        <input id="search" type="search" placeholder="搜索：平康坊、大慈恩寺、春明门…" list="search-list" autocomplete="off">
+        <datalist id="search-list"></datalist>
+      </div>
+      <button id="panel-toggle" type="button" aria-expanded="false" aria-controls="panel">图层</button>
+    </div>
+  </header>
+
+  <div id="map" aria-label="唐长安城复原地图"></div>
+
+  <div id="timebar" role="group" aria-label="年份">
+    <div class="row1">
+      <button id="year-minus" type="button" aria-label="前一年">‹</button>
+      <output id="year-label" for="year">742 年 · 唐天宝元年</output>
+      <button id="year-plus" type="button" aria-label="后一年">›</button>
+    </div>
+    <input id="year" type="range" min="582" max="904" step="1" value="742" aria-label="选择年份">
+    <div id="year-presets" class="presets"></div>
+  </div>
+
+  <aside id="panel" hidden>
+    <section>
+      <h2>底图</h2>
+      <div id="base-list" class="list"></div>
+      <label class="slider">唐代图层不透明度
+        <input id="opacity" type="range" min="0" max="100" value="100">
+      </label>
+    </section>
+    <section>
+      <h2>图层</h2>
+      <div id="overlay-list" class="list"></div>
+    </section>
+    <section>
+      <h2>图例</h2>
+      <ul class="legend">
+        <li><i class="sw ward"></i>坊</li>
+        <li><i class="sw palace"></i>宫城、宫殿</li>
+        <li><i class="sw imperial"></i>皇城（官署区）</li>
+        <li><i class="sw market"></i>东市、西市</li>
+        <li><i class="sw park"></i>苑囿</li>
+        <li><i class="sw water"></i>水面</li>
+        <li><i class="dot t-寺"></i>佛寺 <i class="dot t-观"></i>道观 <i class="dot t-祠"></i>祆祠、波斯胡寺</li>
+        <li><i class="dot t-宅"></i>宅第 <i class="dot t-署"></i>官署 <i class="dot t-庙"></i>庙 <i class="dot t-园"></i>园池</li>
+        <li><i class="dot real"></i>现存或已发掘遗址（实测坐标）</li>
+        <li><i class="dot undated"></i>年代未详（照常显示，但未必与所选年份同时存在）</li>
+      </ul>
+    </section>
+    <section class="about">
+      <h2>关于这张图</h2>
+      <p>坊名与位置据宋敏求《长安志》、徐松《唐两京城坊考》；城墙、宫城、皇城等尺寸据考古实测；并用小雁塔、大雁塔、含光门、丹凤门等现存遗址的今日坐标校准，误差一般在 50–100 米以内。寺观宅第按古籍所记“西南隅”“南门之东”等方位示意摆放。</p>
+      <p>底部年份滑杆可在 582 年（隋建大兴城）到 904 年（朱温毁城）之间切换。宫殿、坊界、改名与寺观兴废都随年份变化；宅第多据主人生卒推定年代，标为“推定”。</p>
+      <p><a id="sources-link" href="#" target="_blank" rel="noopener">数据来源与可信度说明</a> · <a id="calib-link" href="#" target="_blank" rel="noopener">校准检验表</a></p>
+    </section>
+  </aside>
+
+  <noscript>本地图需要启用 JavaScript。</noscript>
+  <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
