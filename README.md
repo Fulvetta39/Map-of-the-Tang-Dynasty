@@ -2,7 +2,7 @@
 
 像 Google 地图一样可以放大查看街巷的中国古代都城复原地图。第一座城市是**唐长安城**。
 
-在线地图：<https://fulvetta39.github.io/Map-of-Tang/>
+在线地图：<https://fulvetta39.github.io/Map-of-the-Tang-Dynasty/>
 
 ## 能看到什么
 

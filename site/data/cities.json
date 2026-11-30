@@ -13,8 +13,8 @@
       "minZoom": 11,
       "maxZoom": 19,
       "data": "data/tang-changan/",
-      "sources": "https://github.com/Fulvetta39/Map-of-Tang/blob/main/cities/tang-changan/SOURCES.md",
-      "calibration": "https://github.com/Fulvetta39/Map-of-Tang/blob/main/cities/tang-changan/CALIBRATION.md"
+      "sources": "https://github.com/Fulvetta39/Map-of-the-Tang-Dynasty/blob/main/cities/tang-changan/SOURCES.md",
+      "calibration": "https://github.com/Fulvetta39/Map-of-the-Tang-Dynasty/blob/main/cities/tang-changan/CALIBRATION.md"
     }
   ]
 }
