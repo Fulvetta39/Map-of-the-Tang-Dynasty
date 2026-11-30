@@ -1,1 +1,51 @@
-# Map
+# 历代都城地图 · Map of Tang
+
+像 Google 地图一样可以放大查看街巷的中国古代都城复原地图。第一座城市是**唐长安城**。
+
+在线地图：<https://fulvetta39.github.io/Map-of-Tang/>
+
+## 能看到什么
+
+- 外郭城墙与十二座城门、宫城（太极宫、东宫、掖庭宫）、皇城、大明宫、兴庆宫、东西两市、曲江芙蓉园
+- 一百零八坊的坊名、坊门与坊内十字街，点击可看别名沿革和坊内所记寺观宅第
+- 一百四十余处寺观、宅第、官署（按古籍所记坊内方位摆放），现存遗址用实测坐标
+- 越放大越详细：缩小时看宫城和主要街道，放大后显示坊名、城门名、坊内街道、寺观宅第
+- **年份滑杆**：582 年（隋建大兴城）到 904 年（朱温毁城）之间切换，宫殿兴建、坊界改变、坊名改易、寺观兴废随之变化，默认天宝元年（742）
+- 可切换现代街道、卫星影像底图并调节透明度，对照今天的西安
+- 搜索坊名、寺观、城门
+
+## 数据从哪里来
+
+坊名依宋敏求《长安志》与徐松《唐两京城坊考》，尺寸依 1950–60 年代考古实测及近年发掘简报，并用小雁塔、大雁塔、含光门、宫城南墙、丹凤门等现存遗址的今日坐标校准。每一项的出处与可信度见：
+
+- [cities/tang-changan/SOURCES.md](cities/tang-changan/SOURCES.md)：来源、方法、可信度、已知问题
+- [cities/tang-changan/CALIBRATION.md](cities/tang-changan/CALIBRATION.md)：遗址校准检验表
+- [cities/tang-changan/wards.csv](cities/tang-changan/wards.csv)、[sites.csv](cities/tang-changan/sites.csv)：坊表、地点表
+
+## 目录结构
+
+```
+cities/<城市>/        原始数据表与来源说明（人工编辑的部分）
+tools/build_*.py      由数据表生成 GeoJSON 的脚本（几何参数与出处写在脚本里）
+site/                 网页（直接部署到 GitHub Pages）
+  data/cities.json    城市登记表：新增朝代、城市在这里登记
+  data/<城市>/         生成的 GeoJSON
+  js/app.js           通用地图查看器（Leaflet）
+.github/workflows/    自动部署
+```
+
+## 本地预览与修改
+
+```bash
+python3 tools/build_changan.py      # 修改 cities/tang-changan/*.csv 或脚本参数后重新生成
+cd site && python3 -m http.server 8000
+# 浏览器打开 http://localhost:8000
+```
+
+## 加入新的城市
+
+1. 在 `cities/<id>/` 下建数据表与 `SOURCES.md`；
+2. 写一个生成脚本，输出与 `site/data/tang-changan/` 相同结构的 GeoJSON（每个地物带 `start`、`end`、`date_cert` 等时间字段）；
+3. 在 `site/data/cities.json` 登记城市（名称、朝代、中心点、年份范围、数据目录）。
+
+查看器会出现城市下拉菜单，无需改动网页代码。
