@@ -283,6 +283,62 @@ COL_STREET = {
     "W5": "朱雀门街西第五街（皇城西第三街）",
 }
 XINGQING = None  # 兴庆宫范围（局部坐标），在 build_palaces 中设定
+WARD_TWO = {}    # 坊名 -> 是否只有东西二门（皇城以南四列）
+
+# 坊内格局（宿白 1978“坊分十六区”；布政坊 2026 年发掘：十字街南北向街宽 10.8–11.1 米）
+#   大十字街把坊分为四区，每区再由小十字巷分为四小区，共十六区。
+#   皇城以南四列坊只开东西二门，只有横街（长安志卷七）；其南北中线按小巷处理（示意）。
+#   文献中“西南隅”“南门之东”等方位即对应十六区中的某一区。
+WARD_ST = 12.0   # 坊内大十字街宽（考古 10.8–15 米，取 12）
+WARD_LANE = 6.0  # 小巷宽（未见实测，示意）
+
+
+def _halves(a, b, mid_w):
+    m = (a + b) / 2
+    out = []
+    for lo, hi in ((a, m - mid_w / 2), (m + mid_w / 2, b)):
+        c = (lo + hi) / 2
+        out += [(lo, c - WARD_LANE / 2), (c + WARD_LANE / 2, hi)]
+    return out
+
+
+def ward_cells(bx, two_gates):
+    """十六区：返回 cells[i][j]（i 自西向东 0–3，j 自南向北 0–3）的矩形。"""
+    x0, y0, x1, y1 = bx
+    xs = _halves(x0, x1, WARD_LANE if two_gates else WARD_ST)
+    ys = _halves(y0, y1, WARD_ST)
+    return [[(xs[i][0], ys[j][0], xs[i][1], ys[j][1]) for j in range(4)] for i in range(4)]
+
+
+def build_ward_details(wards):
+    """坊内十字街、小巷（面）与坊门（点），时间随所属坊。"""
+    streets, gates = [], []
+    for f in wards:
+        p = f["properties"]
+        ring = [to_xy(a, b) for a, b in f["geometry"]["coordinates"][0]]
+        x0, x1 = min(q[0] for q in ring), max(q[0] for q in ring)
+        y0, y1 = min(q[1] for q in ring), max(q[1] for q in ring)
+        two = p.get("gates", "").startswith("东西二门")
+        tt = {k: p[k] for k in ("start", "end", "date_cert") if k in p}
+        xm, ym = (x0 + x1) / 2, (y0 + y1) / 2
+        st = dict(kind="ward-street", name=p["name"] + ("横街" if two else "十字街"), **tt)
+        streets.append(feat("Polygon", rect(x0, ym - WARD_ST / 2, x1, ym + WARD_ST / 2), **st))
+        if not two:
+            streets.append(feat("Polygon", rect(xm - WARD_ST / 2, y0, xm + WARD_ST / 2, y1), **st))
+        xs = _halves(x0, x1, WARD_LANE if two else WARD_ST)
+        ys = _halves(y0, y1, WARD_ST)
+        lane = dict(kind="ward-lane", name="巷（示意）", **tt)
+        for k in (0, 2):
+            xl = xs[k][1] + WARD_LANE / 2
+            streets.append(feat("Polygon", rect(xl - WARD_LANE / 2, y0, xl + WARD_LANE / 2, y1), **lane))
+            yl = ys[k][1] + WARD_LANE / 2
+            streets.append(feat("Polygon", rect(x0, yl - WARD_LANE / 2, x1, yl + WARD_LANE / 2), **lane))
+        if two:
+            streets.append(feat("Polygon", rect(xm - WARD_LANE / 2, y0, xm + WARD_LANE / 2, y1), **lane))
+        dirs = [("东门", x1, ym), ("西门", x0, ym)] + ([] if two else [("南门", xm, y0), ("北门", xm, y1)])
+        for d, gx, gy in dirs:
+            gates.append(point(gx, gy, kind="ward-gate", name=p["name"].replace("（十王宅）", "") + d, **tt))
+    return streets, gates
 
 
 def ward_rect(col, row, part, whole=False):
@@ -310,6 +366,7 @@ def build_wards(sites_by_ward):
         x0, y0, x1, y1 = ward_rect(col, row, part)
         ward_boxes[w["name"]] = (x0, y0, x1, y1)
         two_gates = col in INNER_COLS and row >= 5
+        WARD_TWO[w["name"]] = two_gates
         side = col[0]
         props = {
             "kind": "ward",
@@ -353,14 +410,6 @@ def build_wards(sites_by_ward):
             wards.append(feat("Polygon", rect(wx0, wy0, wx1, wy1), **wp))
             labels.append(point((wx0 + wx1) / 2, (wy0 + wy1) / 2, kind="ward-label", name=whole[1], **T(end=end, cert="约")))
             ward_boxes.setdefault(whole[1], (wx0, wy0, wx1, wy1))
-        # 坊内街道（十字街宽约 15 米）
-        if col == "E5" and row == 3:
-            continue
-        if two_gates:
-            inner.append(line([(x0, cy), (x1, cy)], kind="ward-street", name="坊内横街"))
-        else:
-            inner.append(line([(x0, cy), (x1, cy)], kind="ward-street", name="十字街"))
-            inner.append(line([(cx, y0), (cx, y1)], kind="ward-street", name="十字街"))
     # 隆庆坊（兴庆坊）：开元二年（714）以玄宗旧宅所在之坊建兴庆宫
     x0, x1 = COLS["E5"]
     y0, y1 = ROWS[4]
@@ -384,6 +433,14 @@ POS = {
     "XS-W": (.3, .32), "XS-E": (.7, .32), "XS-N": (.5, .4),
     "XE-N": (.7, .7), "XW-N": (.3, .7),
     "C": (.5, .5),
+}
+# 文献方位 -> 十六区（i 自西向东、j 自南向北）
+CELL = {
+    "SW": (0, 0), "SE": (3, 0), "NW": (0, 3), "NE": (3, 3),
+    "S-W": (1, 0), "S-E": (2, 0), "N-W": (1, 3), "N-E": (2, 3),
+    "W-S": (0, 1), "W-N": (0, 2), "E-S": (3, 1), "E-N": (3, 2),
+    "XN-W": (1, 2), "XN-E": (2, 2), "XS-W": (1, 1), "XS-E": (2, 1),
+    "XE-N": (2, 2), "XW-N": (1, 2),
 }
 REGION = {
     "WHOLE": (0, 0, 1, 1), "HALF-E": (.5, 0, 1, 1), "HALF-W": (0, 0, .5, 1),
@@ -418,7 +475,19 @@ def build_sites(ward_boxes):
             ry0, ry1 = y0 + (y1 - y0) * b + pad, y0 + (y1 - y0) * d - pad
             regions.append(feat("Polygon", rect(rx0, ry0, rx1, ry1), **dict(props, kind="site-area")))
             props["located"] = "按文献所记范围示意"
-            pts.append(point((rx0 + rx1) / 2, (ry0 + ry1) / 2, **props))
+            # 图标放在范围中线偏北，避开坊名标注（坊名在坊中心）
+            pts.append(point((rx0 + rx1) / 2, ry0 + (ry1 - ry0) * (0.72 if pos in ("WHOLE", "MOST", "HALF-E", "HALF-W") else 0.5), **props))
+            continue
+        if pos in CELL:
+            i, j = CELL[pos]
+            cx0, cy0, cx1, cy1 = ward_cells(box, WARD_TWO.get(s["ward"], False))[i][j]
+            pad = 6
+            if s["type"] == "宅":      # 宅第一般不占满一区：取一区的中间约六成（示意）
+                dx, dy = (cx1 - cx0) * .2, (cy1 - cy0) * .2
+                cx0, cy0, cx1, cy1 = cx0 + dx, cy0 + dy, cx1 - dx, cy1 - dy
+            regions.append(feat("Polygon", rect(cx0 + pad, cy0 + pad, cx1 - pad, cy1 - pad), **dict(props, kind="site-area")))
+            props["located"] = "按文献所记方位，画在坊内十六区中相应的一区（示意）"
+            pts.append(point((cx0 + cx1) / 2, (cy0 + cy1) / 2, **props))
             continue
         u, v = POS[pos]
         props["located"] = "按文献所记方位示意" if pos != "C" else "文献未记方位，置于坊中"
@@ -464,10 +533,6 @@ def build_palaces():
                   src="长安志卷九；维基百科“兴庆宫”（据陕西省文管会考古探测）", confidence="中",
                   **T(726, CITY_END, "约", note="开元十四年（726）前后扩建后的范围")))
     labels.append(point((x0 + x1) / 2, ROWS[4][1] - 300, kind="area-label", name="兴庆宫", size="l", **T(714, CITY_END, "确")))
-    # 龙池：位于宫内南部（形状示意）
-    cx, cy = (x0 + x1) / 2, -IMP_WALL_HALF + 420
-    f.append(feat("Polygon", ellipse(cx, cy, 300, 170), kind="water", name="龙池",
-                  note="兴庆宫南部的龙池（形状、大小为示意）", src="长安志卷九", confidence="低（示意）"))
     # 大明宫
     xw = X_IMP_E
     pts = [(xw, yn), (xw + DAMING_S, yn), (xw + DAMING_S, yn + DAMING_E_BEND_Y),
@@ -475,11 +540,7 @@ def build_palaces():
     f.append(feat("Polygon", poly(pts), kind="palace", name="大明宫",
                   note="贞观八年始建永安宫，龙朔二年扩建为大明宫，称“东内”，高宗以后主要朝会之所。西墙 2256、北墙 1135、南墙 1674 米（常引考古数据）；东墙北段斜折，此处形状为示意。西墙与宫城东墙大致在一条直线上（与今大明宫遗址公园西界吻合）",
                   src="马得志《唐长安大明宫》（1959）常引数据；OSM 大明宫国家遗址公园范围核对", confidence="中（东墙形状低）"))
-    labels.append(point(xw + 520, yn + 1500, kind="area-label", name="大明宫", size="l"))
-    # 太液池（今遗址公园内已按发掘范围复原水面；此处按其范围示意）
-    tx, ty = to_xy(108.96090, 34.29820)
-    f.append(feat("Polygon", ellipse(tx, ty, 380, 200), kind="water", name="太液池",
-                  note="又名蓬莱池，池中有蓬莱山。位置据今大明宫遗址公园复原水面（OSM），形状为示意", src="考古发掘；OpenStreetMap", confidence="位置：高；形状：低"))
+    labels.append(point(xw + 420, yn + 560, kind="area-label", name="大明宫", size="l"))
     # 两市
     for name, col, note, src in [
         ("东市", "E4", "隋曰都会市。南北居二坊之地，四面各开二门，内有井字形街道，分为九区；四面街各广百步。市内有东市局、平准局，东北隅有放生池", "长安志卷八；考古勘探（2015 年确认九宫格局）"),
@@ -498,9 +559,6 @@ def build_palaces():
     f.append(feat("Polygon", rect(x0, ROWS[13][0], x1, ROWS[12][1]), kind="park", name="曲江·芙蓉园",
                   note="郭城东南隅，原为两坊之地，唐代为曲江池与芙蓉园（禁苑）。曲江池一半在城内、一半在城外，此处城墙走向不明（以虚线表示）",
                   src="唐两京城坊考卷三；宿白 1978", confidence="低（范围示意）"))
-    qx, qy = to_xy(108.97980, 34.20500)
-    f.append(feat("Polygon", ellipse(qx, qy, 420, 620), kind="water", name="曲江池",
-                  note="位置据今曲江池遗址公园（在原池址上恢复水面），形状、大小为示意", src="OpenStreetMap；曲江池遗址公园", confidence="低（示意）"))
     labels.append(point((x0 + x1) / 2, ROWS[12][1] - 180, kind="area-label", name="芙蓉园", size="m"))
     # 大慈恩寺 → 已在 sites 中
     return f, labels
@@ -706,6 +764,11 @@ def main():
     walls, gates = build_walls_gates()
     streets, street_labels = build_streets()
     area = build_area()
+    inner, ward_gates = build_ward_details(wards)
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import changan_detail
+    detail = changan_detail.build(sys.modules[__name__])
     apply_times([area, palaces, walls, gates, streets, ward_labels + area_labels + street_labels, site_areas])
 
     def dump(name, features):
@@ -722,6 +785,9 @@ def main():
     dump("sites.geojson", sites)
     dump("site-areas.geojson", site_areas)
     dump("labels.geojson", ward_labels + area_labels + street_labels)
+    dump("ward-gates.geojson", ward_gates)
+    for name, feats in detail.items():
+        dump(name + ".geojson", feats)
 
     cal = calibration(boxes, [p for p in palaces if p["properties"].get("end") == CITY_END])
     lines = [
@@ -750,7 +816,7 @@ def main():
         lines.append(f"  - 第 {r} 行：{a:.0f} ～ {b:.0f}（高 {b - a:.0f}）")
     with open(os.path.join(SRC, "CALIBRATION.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
-    print(f"wards {len(wards)}, sites {len(sites)}, gates {len(gates)}")
+    print(f"wards {len(wards)}, sites {len(sites)}, gates {len(gates)}, " + ", ".join(f"{k} {len(v)}" for k, v in detail.items()))
     print("\n".join(cal))
 
 
