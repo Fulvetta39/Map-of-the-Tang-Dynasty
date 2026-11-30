@@ -7,9 +7,11 @@
 ## 能看到什么
 
 - 外郭城墙与十二座城门、宫城（太极宫、东宫、掖庭宫）、皇城、大明宫、兴庆宫、东西两市、曲江芙蓉园
-- 一百零八坊的坊名、坊门与坊内十字街，点击可看别名沿革和坊内所记寺观宅第
-- 一百四十余处寺观、宅第、官署（按古籍所记坊内方位摆放），现存遗址用实测坐标
-- 越放大越详细：缩小时看宫城和主要街道，放大后显示坊名、城门名、坊内街道、寺观宅第
+- 一百零八坊的坊名、坊门、坊内十字街与十六区小巷，点击可看别名沿革和坊内所记寺观宅第
+- 一百四十余处寺观、宅第、官署，按古籍所记“西南隅”“南门之东”等方位画出占地范围，配分类图标；现存遗址用实测坐标
+- 宫城、大明宫、兴庆宫内的殿、门、阁，皇城内六十余处衙署（含元殿、宣政殿、紫宸殿、麟德殿、太液池用遗址实测范围）
+- 水系：龙首渠、永安渠、清明渠、黄渠、漕渠，太液池、龙池、曲江池
+- 越放大越详细：缩小时看宫城、大街和水系，逐级放大显示坊名、寺观、殿阁衙署名、坊内小巷和坊门
 - **年份滑杆**：582 年（隋建大兴城）到 904 年（朱温毁城）之间切换，宫殿兴建、坊界改变、坊名改易、寺观兴废随之变化，默认天宝元年（742）
 - 可切换现代街道、卫星影像底图并调节透明度，对照今天的西安
 - 搜索坊名、寺观、城门
@@ -20,13 +22,15 @@
 
 - [cities/tang-changan/SOURCES.md](cities/tang-changan/SOURCES.md)：来源、方法、可信度、已知问题
 - [cities/tang-changan/CALIBRATION.md](cities/tang-changan/CALIBRATION.md)：遗址校准检验表
-- [cities/tang-changan/wards.csv](cities/tang-changan/wards.csv)、[sites.csv](cities/tang-changan/sites.csv)：坊表、地点表
+- [cities/tang-changan/wards.csv](cities/tang-changan/wards.csv)、[sites.csv](cities/tang-changan/sites.csv)、[imperial_offices.csv](cities/tang-changan/imperial_offices.csv)：坊表、地点表、皇城衙署表
 
 ## 目录结构
 
 ```
 cities/<城市>/        原始数据表与来源说明（人工编辑的部分）
+  osm/features.json   从 OpenStreetMap 取得的遗址实测范围
 tools/build_*.py      由数据表生成 GeoJSON 的脚本（几何参数与出处写在脚本里）
+tools/changan_detail.py  宫内殿阁、皇城衙署、水系等细部
 site/                 网页（直接部署到 GitHub Pages）
   data/cities.json    城市登记表：新增朝代、城市在这里登记
   data/<城市>/         生成的 GeoJSON

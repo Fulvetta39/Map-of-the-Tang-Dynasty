@@ -5,24 +5,50 @@
 (function () {
   'use strict';
 
+  // ---------- 样式（仿 Google 地图的分级配色） ----------
   var STYLE = {
-    city: { color: '#6b4a2b', weight: 0, fillColor: '#e6d8b8', fillOpacity: 1 },
-    ward: { color: '#b9a57a', weight: 1, fillColor: '#f8f1df', fillOpacity: 1 },
-    palace: { color: '#a0442c', weight: 1.5, fillColor: '#f0cfc0', fillOpacity: 1 },
-    imperial: { color: '#8a5a2b', weight: 1.5, fillColor: '#eedcc0', fillOpacity: 1 },
-    market: { color: '#b07a2a', weight: 1.5, fillColor: '#f3d39c', fillOpacity: 1 },
-    park: { color: '#7f9a5a', weight: 1, fillColor: '#dce7c9', fillOpacity: 1 },
-    water: { color: '#6d9cbb', weight: 1, fillColor: '#a9cbe0', fillOpacity: 1 },
-    'street-area': { color: '#c9b48a', weight: 0, fillColor: '#e6d8b8', fillOpacity: 1 },
-    'site-area': { color: '#b5523b', weight: 1, dashArray: '4 3', fillColor: '#e9c9b0', fillOpacity: 0.55 },
-    'outer-wall': { color: '#5a3a1e', weight: 4, opacity: 1 },
-    'outer-wall-uncertain': { color: '#5a3a1e', weight: 3, opacity: 0.8, dashArray: '8 8' },
-    'inner-wall': { color: '#7c2e1b', weight: 2.5, opacity: 1 },
-    jiacheng: { color: '#7c2e1b', weight: 1.5, opacity: 0.8, dashArray: '2 4' },
-    'ward-street': { color: '#e6d8b8', weight: 3, opacity: 1 },
-    'main-street': { color: '#d8c49a', weight: 1, opacity: 0 }
+    city: { color: '#ffffff', weight: 0, fillColor: '#ffffff', fillOpacity: 1 },
+    ward: { color: '#d6cfbf', weight: 0.8, fillColor: '#f2eee5', fillOpacity: 1 },
+    palace: { color: '#a0604f', weight: 2, fillColor: '#f6e8e1', fillOpacity: 1 },
+    imperial: { color: '#b9a48c', weight: 1, fillColor: '#eeeae2', fillOpacity: 1 },
+    market: { color: '#ddb56f', weight: 1, fillColor: '#f8e3bd', fillOpacity: 1 },
+    park: { color: '#a9cc92', weight: 1, fillColor: '#cfe5bf', fillOpacity: 1 },
+    water: { color: '#84bfe8', weight: 1, fillColor: '#aadaff', fillOpacity: 1 },
+    canal: { color: '#6fb0e3', weight: 2.5, opacity: 1, lineCap: 'round', lineJoin: 'round' },
+    'street-area': { color: '#ffffff', weight: 0, fillColor: '#ffffff', fillOpacity: 1 },
+    'main-street-area': { color: '#eccb63', weight: 0.6, fillColor: '#fde9a6', fillOpacity: 1 },
+    'ward-street': { color: '#ffffff', weight: 0, fillColor: '#ffffff', fillOpacity: 1 },
+    'ward-lane': { color: '#fbfaf6', weight: 0, fillColor: '#fbfaf6', fillOpacity: 1 },
+    hall: { color: '#b07d68', weight: 1, fillColor: '#e8d3c6', fillOpacity: 1 },
+    office: { color: '#94a8c4', weight: 1, fillColor: '#dfe6f0', fillOpacity: 1 },
+    'outer-wall': { color: '#8d6e5a', weight: 3.5, opacity: 1 },
+    'outer-wall-uncertain': { color: '#8d6e5a', weight: 3, opacity: 0.8, dashArray: '8 8' },
+    'inner-wall': { color: '#a0604f', weight: 2.2, opacity: 1 },
+    jiacheng: { color: '#a0604f', weight: 1.5, opacity: 0.8, dashArray: '2 4' }
   };
-  var TYPE_COLOR = { '寺': '#b5523b', '塔': '#b5523b', '观': '#3d7a5e', '祠': '#6a4c93', '宅': '#6b6b6b', '署': '#2f5d8a', '庙': '#9a6b2f', '园': '#5f8f3e', '其他': '#888888' };
+  var SITE_AREA = {
+    '寺': ['#f3ddd5', '#d39b88'], '塔': ['#f3ddd5', '#d39b88'], '观': ['#d6ecdf', '#86bd9d'], '祠': ['#ebe0f3', '#b598cf'],
+    '宅': ['#e9e7e3', '#b9b4ab'], '署': ['#e0e8f2', '#9fb3cf'], '庙': ['#f1e6d3', '#cfaa71'], '园': ['#d6ebc8', '#9fcb88'], '其他': ['#eee', '#bbb']
+  };
+
+  // ---------- 图标（白色线条图形，放在彩色圆标里） ----------
+  var ICON = {
+    '寺': 'M12 1 8 4h8zM5 5h14l-1.5 2.5h-11zM8 8.5h8V10H8zM4 11h16l-1.5 2.5h-13zM8 14.5h8V16H8zM3 17h18l-1.5 2.5h-15zM8 20.5h8V23H8z',
+    '观': 'M12 2a10 10 0 1 0 0 20 5 5 0 0 0 0-10 5 5 0 0 1 0-10zm0 3.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zm0 10a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z',
+    '祠': 'M12 1c1 4 6 6.5 6 12a6 6 0 0 1-12 0c0-3.5 2.2-5 2.5-8 2 1.5 3 3.5 3 6 1.5-2.5.5-6.5.5-10z',
+    '宅': 'M2 11 12 3l10 8h-3v10h-5v-6h-4v6H5V11z',
+    '署': 'M2 9 12 3l10 6zM4 10h3v8H4zM10.5 10h3v8h-3zM17 10h3v8h-3zM2 19h20v3H2z',
+    '庙': 'M1 9c5-.5 8.5-3.5 11-7 2.5 3.5 6 6.5 11 7zM4 10h16v2H4zM5 13h2.5v7H5zM10.75 13h2.5v7h-2.5zM16.5 13H19v7h-2.5zM3 20h18v2.5H3z',
+    '园': 'M12 1.5a6.5 6.5 0 0 1 6.5 6.5 5.5 5.5 0 0 1-5 5.45V18h4v3h-11v-3h4v-4.55a5.5 5.5 0 0 1-5-5.45A6.5 6.5 0 0 1 12 1.5z',
+    '宫': 'M0 8.5C5 8 9 5 12 1.5 15 5 19 8 24 8.5zM3 9.5h18v2H3zM4 12.5h2.5v7H4zM10.75 12.5h2.5v7h-2.5zM17.5 12.5H20v7h-2.5zM1 20h22v2.5H1z',
+    '阁': 'M1 10c5-.5 8-3.5 11-7.5 3 4 6 7 11 7.5zM5.5 11h2.5v9H5.5zM16 11h2.5v9H16zM3 20h18v2.5H3z',
+    '社': 'M3 15h18v6H3zM6 10h12v4H6zM9.5 4h5v5h-5z',
+    '门': 'M1 7.5 12 2l11 5.5V10H1zM2.5 11h4.5v11H2.5zM17 11h4.5v11H17zM8.5 11h7v4h-7z',
+    '其他': 'M12 6a6 6 0 1 1 0 12 6 6 0 0 1 0-12z'
+  };
+  ICON['塔'] = ICON['寺']; ICON['楼'] = ICON['阁']; ICON['亭'] = ICON['阁'];
+  function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICON[k] || ICON['其他']) + '"/></svg>'; }
+  var TYPE_NAME = { '寺': '佛寺', '塔': '塔', '观': '道观', '祠': '祆祠、波斯胡寺', '宅': '宅第', '署': '官署', '庙': '庙', '园': '园池', '宫': '殿', '阁': '阁楼亭' };
 
   // 年号表（起始年、名称），用于年份显示；改元多在年中，显示取当年最后启用的年号
   var ERAS = [[581,'开皇'],[601,'仁寿'],[605,'大业'],[617,'义宁'],[618,'武德'],[627,'贞观'],[650,'永徽'],[656,'显庆'],[661,'龙朔'],[664,'麟德'],[666,'乾封'],[668,'总章'],[670,'咸亨'],[674,'上元'],[676,'仪凤'],[679,'调露'],[680,'永隆'],[681,'开耀'],[682,'永淳'],[683,'弘道'],[684,'光宅'],[685,'垂拱'],[689,'载初'],[690,'天授'],[692,'长寿'],[694,'延载'],[695,'天册万岁'],[696,'万岁通天'],[697,'神功'],[698,'圣历'],[700,'久视'],[701,'长安'],[705,'神龙'],[707,'景龙'],[710,'景云'],[712,'先天'],[713,'开元'],[742,'天宝'],[756,'至德'],[758,'乾元'],[760,'上元'],[762,'宝应'],[763,'广德'],[765,'永泰'],[766,'大历'],[780,'建中'],[784,'兴元'],[785,'贞元'],[805,'永贞'],[806,'元和'],[821,'长庆'],[825,'宝历'],[827,'大和'],[836,'开成'],[841,'会昌'],[847,'大中'],[860,'咸通'],[874,'乾符'],[880,'广明'],[881,'中和'],[885,'光启'],[888,'文德'],[889,'龙纪'],[890,'大顺'],[892,'景福'],[894,'乾宁'],[898,'光化'],[901,'天复'],[904,'天祐']];
@@ -48,7 +74,7 @@
 
   function alive(p) {
     if (p.start == null) return true;
-    return p.start <= YEAR && YEAR <= p.end;
+    return p.start <= YEAR && YEAR <= (p.end == null ? 9999 : p.end);
   }
   function nameAt(p) {
     if (p.names) for (var i = 0; i < p.names.length; i++) {
@@ -74,14 +100,13 @@
   var map, cfg, registry;
   var groups = {};
   var searchIndex = [];
-  var tangPanes = ['tang-base', 'tang-areas', 'tang-lines', 'tang-points', 'tang-labels'];
+  var PANES = ['tang-base', 'tang-areas', 'tang-streets', 'tang-water', 'tang-buildings', 'tang-lines', 'tang-points', 'tang-labels'];
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
     });
   }
-
   function row(k, v) { return v ? '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>' : ''; }
 
   function popupFor(p) {
@@ -92,10 +117,12 @@
       var inWard = (sitesByWard[p.name] || []).filter(alive).map(function (s) { return s.name + (s.phrase && s.phrase.charAt(0) !== '（' ? '（' + s.phrase + '）' : ''); });
       var all = inWard.concat(p.others || []);
       if (all.length) h += '<div><b>坊内所记：</b><ul>' + all.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>';
-    } else if (p.kind === 'site') {
-      h += '<h3>' + esc(nameAt(p)) + '<small>' + esc(p.type) + '</small></h3><dl>' + row('所在', p.ward) + row('古籍所记方位', p.phrase) + row('图上位置', p.located) + row('备注', p.note) + '</dl>';
+    } else if (p.kind === 'site' || p.kind === 'site-area') {
+      h += '<h3>' + esc(nameAt(p)) + '<small>' + esc(TYPE_NAME[p.type] || p.type) + '</small></h3><dl>' + row('所在', p.ward) + row('古籍所记方位', p.phrase) + row('图上位置', p.located) + row('备注', p.note) + '</dl>';
     } else if (p.kind === 'gate') {
       h += '<h3>' + esc(nameAt(p)) + '<small>' + esc(p.side === '皇城' || p.side === '宫城' ? p.side + '门' : '外郭城' + p.side + '面') + '</small></h3><dl>' + row('说明', p.note) + '</dl>';
+    } else if (p.kind === 'hall' || p.kind === 'office' || p.kind === 'pgate' || (p.kind === 'park' && p.palace)) {
+      h += '<h3>' + esc(nameAt(p)) + '<small>' + esc(p.palace || '') + '</small></h3><dl>' + row('文献所记', p.phrase) + row('说明', p.note) + '</dl>';
     } else {
       h += '<h3>' + esc(nameAt(p)) + '</h3><dl>' + row('说明', p.note) + row('尺寸', p.size_m) + '</dl>';
     }
@@ -115,28 +142,13 @@
     });
   }
 
+  function zc(min, max) { return (min ? ' zmin-' + min : '') + (max ? ' zmax-' + max : ''); }
+
   function labelIcon(cls, text) {
     return L.divIcon({ className: 'lbl ' + cls, html: '<span>' + esc(text) + '</span>', iconSize: null });
   }
-
-  function addPolygons(gj, pane, groupKey, interactive) {
-    var layer = L.geoJSON(gj, {
-      pane: pane,
-      filter: function (f) { return alive(f.properties); },
-      interactive: interactive !== false,
-      style: function (f) {
-        var st = STYLE[f.properties.kind] || STYLE.ward;
-        if (destroyed845(f.properties)) st = L.extend({}, st, { fillOpacity: 0.12, opacity: 0.4 });
-        return st;
-      },
-      onEachFeature: function (f, l) {
-        if (interactive === false) return;
-        l.bindPopup(popupFor(f.properties), { maxWidth: 340 });
-        if (f.properties.kind !== 'street-area') indexFeature(nameAt(f.properties), l, f.properties.kind);
-      }
-    });
-    group(groupKey).addLayer(layer);
-    return layer;
+  function addLabel(key, ll, cls, text) {
+    group(key).addLayer(L.marker(ll, { pane: 'tang-labels', interactive: false, keyboard: false, icon: labelIcon(cls, text) }));
   }
 
   function group(key) {
@@ -149,24 +161,61 @@
     searchIndex.push({ name: name, layer: layer, kind: kind });
   }
 
-  function build(data) {
-    // 底色：全城（街道颜色）
-    addPolygons(data.city, 'tang-base', 'base', false);
-    addPolygons(data.wards, 'tang-areas', 'wards');
-    addPolygons(data.palaces, 'tang-areas', 'palaces');
-    addPolygons(data['site-areas'], 'tang-lines', 'sites');
+  function addGeo(gj, pane, groupKey, opts) {
+    opts = opts || {};
+    var layer = L.geoJSON(gj, {
+      pane: pane,
+      filter: function (f) { return alive(f.properties) && (!opts.filter || opts.filter(f.properties)); },
+      interactive: opts.interactive !== false,
+      style: function (f) {
+        var p = f.properties;
+        var st = opts.style ? opts.style(p) : (STYLE[p.kind] || STYLE.ward);
+        if (destroyed845(p)) st = L.extend({}, st, { fillOpacity: 0.25, opacity: 0.4 });
+        if (p.kind === 'canal') st = L.extend({}, st, { dashArray: p.date_cert === '未详' ? '6 5' : null });
+        return st;
+      },
+      onEachFeature: function (f, l) {
+        if (opts.interactive === false) return;
+        l.bindPopup(popupFor(f.properties), { maxWidth: 340 });
+        if (opts.index !== false && f.properties.kind !== 'street-area') indexFeature(nameAt(f.properties), l, f.properties.kind);
+      }
+    });
+    group(groupKey).addLayer(layer);
+    return layer;
+  }
 
-    // 坊内街道（高缩放级别才显示）
-    L.geoJSON(data['ward-streets'], { pane: 'tang-lines', interactive: false, style: function () { return STYLE['ward-street']; } })
-      .addTo(group('wardStreets'));
+  function poiMarker(ll, iconKey, text, nameCls, extraCls, rankMin, labelMin, popup) {
+    var html = '<i class="poi c-' + esc(iconKey) + ' ' + extraCls + zc(rankMin) + '">' + svg(iconKey) + '</i>' +
+      '<span class="poi-name tc-' + esc(iconKey) + ' ' + nameCls + zc(labelMin) + '">' + esc(text) + '</span>';
+    var m = L.marker(ll, { pane: 'tang-points', keyboard: false, title: text,
+      icon: L.divIcon({ className: 'poi-wrap', html: html, iconSize: [0, 0] }) });
+    if (popup) m.bindPopup(popup, { maxWidth: 340, offset: [0, -6] });
+    return m;
+  }
+
+  function siteRank(p) {
+    if (/实测/.test(p.located || '') || /范围示意/.test(p.located || '')) return 1;
+    if (p.type === '宅' || p.type === '园' || p.type === '其他') return 3;
+    return 2;
+  }
+
+  function build(data) {
+    addGeo(data.city, 'tang-base', 'base', { interactive: false });
+    addGeo(data.wards, 'tang-areas', 'wards');
+    addGeo(data.palaces, 'tang-areas', 'palaces');
+    addGeo(data['street-areas'], 'tang-streets', 'streetAreas', { index: false });
+    addGeo(data['ward-streets'], 'tang-streets', 'wardStreets', { interactive: false, filter: function (p) { return p.kind === 'ward-street'; } });
+    addGeo(data['ward-streets'], 'tang-streets', 'wardLanes', { interactive: false, filter: function (p) { return p.kind === 'ward-lane'; } });
+    addGeo(data.water, 'tang-water', 'water');
+    addGeo(data['site-areas'], 'tang-buildings', 'siteAreas', {
+      index: false,
+      style: function (p) { var c = SITE_AREA[p.type] || SITE_AREA['其他']; return { color: c[1], weight: 1, dashArray: '3 3', fillColor: c[0], fillOpacity: 1 }; }
+    });
+    addGeo(data.buildings, 'tang-buildings', 'buildings');
+
     // 城墙
-    L.geoJSON(data.walls, {
-      pane: 'tang-lines',
-      filter: function (f) { return alive(f.properties); },
-      style: function (f) { return STYLE[f.properties.kind]; },
-      onEachFeature: function (f, l) { if (f.properties.note) l.bindPopup(popupFor(f.properties)); }
-    }).addTo(group('walls'));
-    // 主干道（透明线，供点击）
+    addGeo(data.walls, 'tang-lines', 'walls', { index: false, filter: function (p) { return true; } });
+    // 主干道（透明线，供点击、搜索）
     L.geoJSON(data.streets, {
       pane: 'tang-lines',
       filter: function (f) { return alive(f.properties); },
@@ -174,20 +223,47 @@
       onEachFeature: function (f, l) { l.bindPopup(popupFor(f.properties)); indexFeature(f.properties.name, l, 'street'); }
     }).addTo(group('streets'));
 
-    // 城门
+    // 外郭城门、皇城宫城门
     data.gates.features.forEach(function (f) {
       var c = f.geometry.coordinates, p = f.properties;
       if (!alive(p)) return;
       var ll = [c[1], c[0]];
       var major = p.side !== '皇城' && p.side !== '宫城' && ['兴安门', '建福门', '望仙门', '延政门'].indexOf(p.name) < 0;
-      var m = L.marker(ll, { pane: 'tang-points', icon: L.divIcon({ className: 'gate-mark', iconSize: null }), title: p.name, keyboard: false })
-        .bindPopup(popupFor(p));
+      var m = L.marker(ll, { pane: 'tang-points', title: nameAt(p), keyboard: false,
+        icon: L.divIcon({ className: 'gate-mark' + (major ? '' : ' minor'), html: svg('门'), iconSize: null }) }).bindPopup(popupFor(p));
       group('gates').addLayer(m);
-      group('gates').addLayer(L.marker(ll, { pane: 'tang-labels', interactive: false, keyboard: false, icon: labelIcon('lbl-gate' + (major ? '' : ' minor'), nameAt(p)) }));
+      addLabel('gates', ll, 'lbl-gate' + zc(major ? 12 : 15), nameAt(p));
       indexFeature(nameAt(p), m, 'gate');
     });
+    // 宫内门
+    data['palace-gates'].features.forEach(function (f) {
+      var c = f.geometry.coordinates, p = f.properties;
+      if (!alive(p)) return;
+      var ll = [c[1], c[0]];
+      var m = L.marker(ll, { pane: 'tang-points', title: nameAt(p), keyboard: false,
+        icon: L.divIcon({ className: 'gate-mark minor', html: svg('门'), iconSize: null }) }).bindPopup(popupFor(p));
+      group('palaceGates').addLayer(m);
+      addLabel('palaceGates', ll, 'lbl-gate' + zc(p.rank === 1 ? 16 : 17), nameAt(p));
+      indexFeature(nameAt(p), m, 'gate');
+    });
+    // 坊门
+    data['ward-gates'].features.forEach(function (f) {
+      var c = f.geometry.coordinates, p = f.properties;
+      if (!alive(p)) return;
+      group('wardGates').addLayer(L.marker([c[1], c[0]], { pane: 'tang-points', interactive: false, keyboard: false,
+        icon: L.divIcon({ className: 'gate-mark ward', html: svg('门'), iconSize: null }) }));
+    });
 
-    // 寺观宅第
+    // 殿阁、衙署标注（带图标）
+    data['building-labels'].features.forEach(function (f) {
+      var c = f.geometry.coordinates, p = f.properties;
+      if (!alive(p)) return;
+      var r = p.rank || 3;
+      var min = r === 1 ? 15 : r === 2 ? 16 : 17;
+      group('buildingLabels').addLayer(poiMarker([c[1], c[0]], p.icon || '宫', nameAt(p), '', '', min, min, null));
+    });
+
+    // 寺观宅第（图标 + 名称）
     data.sites.features.forEach(function (f) {
       var c = f.geometry.coordinates, p = f.properties;
       (sitesByWard[p.ward] = sitesByWard[p.ward] || []).push(p);
@@ -195,15 +271,12 @@
       var real = /实测/.test(p.located || '');
       var undated = p.start == null;
       var gone = destroyed845(p);
-      var col = TYPE_COLOR[p.type] || '#888';
-      var m = L.circleMarker([c[1], c[0]], {
-        pane: 'tang-points', radius: real ? 6 : 4.5, weight: real ? 3 : (undated ? 2 : 1),
-        color: real ? '#a0442c' : (undated ? col : '#ffffff'), dashArray: undated ? '2 2' : null,
-        fillColor: real ? '#ffffff' : (undated ? '#fffaf0' : col), fillOpacity: gone ? 0.25 : 1, opacity: gone ? 0.4 : 1
-      }).bindPopup(popupFor(p));
+      var r = siteRank(p);
+      var iconMin = r === 1 ? 15 : r === 2 ? 15 : 16;
+      var nameMin = r === 3 ? 17 : 15;
+      var cls = (real ? ' real' : '') + (undated ? ' undated' : '') + (gone ? ' gone' : '');
+      var m = poiMarker([c[1], c[0]], p.type in ICON ? p.type : '其他', nameAt(p) + (gone ? '（毁）' : ''), cls, cls, iconMin, nameMin, popupFor(p));
       group('sites').addLayer(m);
-      var nm = nameAt(p) + (gone ? '（毁）' : '');
-      group('siteLabels').addLayer(L.marker([c[1], c[0]], { pane: 'tang-labels', interactive: false, keyboard: false, icon: labelIcon('lbl-site' + (gone ? ' gone' : '') + (undated ? ' undated' : ''), nm) }));
       indexFeature(nameAt(p), m, 'site');
     });
 
@@ -211,9 +284,10 @@
     data.labels.features.forEach(function (f) {
       var c = f.geometry.coordinates, p = f.properties;
       if (!alive(p)) return;
-      var cls = p.kind === 'ward-label' ? 'lbl-ward' : p.kind === 'area-label' ? 'lbl-area' + (p.size === 'm' ? ' m' : '') : 'lbl-street' + (p.vertical ? ' v' : '');
-      var key = p.kind === 'street-label' ? 'streets' : p.kind === 'ward-label' ? 'wards' : 'palaces';
-      group(key).addLayer(L.marker([c[1], c[0]], { pane: 'tang-labels', interactive: false, keyboard: false, icon: labelIcon(cls, nameAt(p)) }));
+      var ll = [c[1], c[0]];
+      if (p.kind === 'ward-label') addLabel('wards', ll, 'lbl-ward' + zc(13), nameAt(p));
+      else if (p.kind === 'area-label') addLabel('palaces', ll, 'lbl-area' + (p.size === 'm' ? ' m' : '') + zc(13, 16), nameAt(p));
+      else addLabel('streets', ll, 'lbl-street' + (p.vertical ? ' v' : '') + zc(14, 17), nameAt(p));
     });
   }
 
@@ -222,11 +296,12 @@
     searchIndex = [];
     sitesByWard = {};
     build(DATA);
-    var t = document.getElementById('city-title');
-    t.textContent = YEAR < 618 ? '隋大兴城' : cfg.title;
+    document.getElementById('city-title').textContent = YEAR < 618 ? '隋大兴城' : cfg.title;
     document.getElementById('year-label').textContent = YEAR + ' 年 · ' + eraName(YEAR);
     var y = document.getElementById('year');
     if (+y.value !== YEAR) y.value = YEAR;
+    var sel = document.getElementById('year-presets');
+    sel.value = PRESETS.some(function (p) { return p[0] === YEAR; }) ? String(YEAR) : '';
     fillSearchList();
     writeHash();
   }
@@ -239,30 +314,34 @@
       YEAR = +y.value;
       document.getElementById('year-label').textContent = YEAR + ' 年 · ' + eraName(YEAR);
       clearTimeout(timer);
-      timer = setTimeout(rebuild, 120);
+      timer = setTimeout(rebuild, 150);
     });
-    var box = document.getElementById('year-presets');
-    PRESETS.forEach(function (pr) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = pr[1];
-      b.title = pr[0] + ' 年';
-      b.addEventListener('click', function () { YEAR = pr[0]; rebuild(); });
-      box.appendChild(b);
-    });
+    var sel = document.getElementById('year-presets');
+    sel.innerHTML = '<option value="">跳到…</option>' + PRESETS.map(function (pr) {
+      return '<option value="' + pr[0] + '">' + pr[0] + ' ' + esc(pr[1]) + '</option>';
+    }).join('');
+    sel.addEventListener('change', function () { if (sel.value) { YEAR = +sel.value; rebuild(); } });
     document.getElementById('year-minus').addEventListener('click', function () { if (YEAR > 582) { YEAR--; rebuild(); } });
     document.getElementById('year-plus').addEventListener('click', function () { if (YEAR < 904) { YEAR++; rebuild(); } });
   }
 
+  // [组, 名称, 默认开, 显示所需最小缩放]
   var OVERLAYS = [
-    ['wards', '坊与坊名', true],
-    ['palaces', '宫城、皇城、市、苑', true],
-    ['walls', '城墙与夹城', true],
-    ['gates', '城门', true],
-    ['streets', '主要街道名', true],
-    ['sites', '寺观、宅第、官署', true],
-    ['wardStreets', '坊内十字街（放大后显示）', true]
+    ['wards', '坊与坊名', true, 0],
+    ['palaces', '宫城、皇城、市、苑', true, 0],
+    ['streetAreas', '大街路面', true, 0],
+    ['water', '水系（池、渠）', true, 0],
+    ['walls', '城墙与夹城', true, 0],
+    ['gates', '城门', true, 0],
+    ['streets', '主要街道名', true, 0],
+    ['buildings', '宫殿、衙署（放大后显示）', true, 15],
+    ['sites', '寺观、宅第、官署', true, 15],
+    ['wardStreets', '坊内十字街', true, 14],
+    ['wardLanes', '坊内小巷（示意）', true, 16],
+    ['wardGates', '坊门', true, 17]
   ];
+  // 跟随某个开关、但有自己最小缩放的组
+  var LINKED = { buildingLabels: ['buildings', 15], palaceGates: ['buildings', 15], siteAreas: ['sites', 15] };
 
   function setupPanel() {
     var bases = {
@@ -280,15 +359,13 @@
     var baseList = document.getElementById('base-list');
     var current = null;
     Object.keys(bases).forEach(function (name, i) {
-      var id = 'base-' + i;
       var lab = document.createElement('label');
-      lab.innerHTML = '<input type="radio" name="base" id="' + id + '"' + (i === 0 ? ' checked' : '') + '> ' + esc(name);
+      lab.innerHTML = '<input type="radio" name="base"' + (i === 0 ? ' checked' : '') + '> ' + esc(name);
       lab.querySelector('input').addEventListener('change', function () {
         if (current) map.removeLayer(current);
         current = bases[name];
         if (current) current.addTo(map);
         var op = document.getElementById('opacity');
-        // 切到现代底图时，默认把唐代图层调成半透明
         if (current && +op.value === 100) { op.value = 60; applyOpacity(); }
         if (!current && +op.value < 100) { op.value = 100; applyOpacity(); }
       });
@@ -297,19 +374,18 @@
 
     var ol = document.getElementById('overlay-list');
     OVERLAYS.forEach(function (o) {
+      group(o[0]).__wanted = o[2];
       var lab = document.createElement('label');
       lab.innerHTML = '<input type="checkbox"' + (o[2] ? ' checked' : '') + '> ' + esc(o[1]);
       var cb = lab.querySelector('input');
-      cb.addEventListener('change', function () {
-        groups[o[0]].__wanted = cb.checked;
-        if (o[0] === 'sites') groups.siteLabels.__wanted = cb.checked;
-        refreshZoomGroups();
-        if (o[0] !== 'wardStreets' && o[0] !== 'sites') {
-          if (cb.checked) groups[o[0]].addTo(map); else map.removeLayer(groups[o[0]]);
-        }
-      });
+      cb.addEventListener('change', function () { group(o[0]).__wanted = cb.checked; refreshZoomGroups(); });
       ol.appendChild(lab);
     });
+
+    var li = document.getElementById('legend-icons');
+    li.innerHTML = ['寺', '观', '祠', '宅', '署', '庙', '园', '宫', '阁'].map(function (k) {
+      return '<i class="poi c-' + k + '" style="position:static;transform:none">' + svg(k) + '</i>' + esc(TYPE_NAME[k]);
+    }).join(' ') + ' <i class="gate-mark" style="margin:0">' + svg('门') + '</i>门';
 
     document.getElementById('opacity').addEventListener('input', applyOpacity);
     var btn = document.getElementById('panel-toggle'), panel = document.getElementById('panel');
@@ -322,26 +398,32 @@
 
   function applyOpacity() {
     var v = +document.getElementById('opacity').value / 100;
-    tangPanes.forEach(function (p) {
+    PANES.forEach(function (p) {
       var el = map.getPane(p);
       if (!el) return;
       el.style.opacity = p === 'tang-labels' || p === 'tang-points' ? Math.max(v, 0.85) : v;
     });
   }
 
-  // 随缩放级别增减的图层
+  // 随缩放级别增减的图层与标注
   function refreshZoomGroups() {
     var z = map.getZoom();
-    var rules = { wardStreets: 15, sites: 15, siteLabels: 16 };
-    Object.keys(rules).forEach(function (k) {
-      var g = groups[k];
-      if (!g) return;
-      var want = g.__wanted !== false && z >= rules[k];
-      if (want && !map.hasLayer(g)) g.addTo(map);
-      if (!want && map.hasLayer(g)) map.removeLayer(g);
+    function want(key, min) {
+      var g = group(key);
+      var on = g.__wanted !== false && z >= min;
+      if (on && !map.hasLayer(g)) g.addTo(map);
+      if (!on && map.hasLayer(g)) map.removeLayer(g);
+    }
+    OVERLAYS.forEach(function (o) { want(o[0], o[3]); });
+    Object.keys(LINKED).forEach(function (k) {
+      group(k).__wanted = group(LINKED[k][0]).__wanted;
+      want(k, LINKED[k][1]);
     });
+    if (!map.hasLayer(group('base'))) group('base').addTo(map);
     var el = map.getContainer();
-    el.className = el.className.replace(/\bz\d+\b/g, '').trim() + ' z' + Math.round(z);
+    var cls = el.className.replace(/\bge\d+\b/g, '').replace(/\s+/g, ' ').trim();
+    for (var i = 11; i <= z; i++) cls += ' ge' + i;
+    el.className = cls;
   }
 
   function fillSearchList() {
@@ -368,9 +450,9 @@
       if (!hit) { input.setCustomValidity('所选年份中未找到'); input.reportValidity(); return; }
       input.setCustomValidity('');
       var l = hit.layer;
-      if (l.getBounds) map.fitBounds(l.getBounds(), { maxZoom: 16, padding: [40, 40] });
-      else map.setView(l.getLatLng(), Math.max(map.getZoom(), 16));
-      setTimeout(function () { l.openPopup && l.openPopup(); }, 350);
+      if (l.getBounds) map.fitBounds(l.getBounds(), { maxZoom: 17, padding: [40, 40] });
+      else map.setView(l.getLatLng(), Math.max(map.getZoom(), 17));
+      setTimeout(function () { l.openPopup && l.openPopup(); }, 400);
     }
     input.addEventListener('change', go);
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
@@ -386,11 +468,14 @@
   }
 
   function writeHash() {
-    var c = map.getCenter();
     if (!map) return;
+    var c = map.getCenter();
     var h = 'city=' + cfg.id + '&year=' + YEAR + '&z=' + map.getZoom() + '&lat=' + c.lat.toFixed(5) + '&lng=' + c.lng.toFixed(5);
     history.replaceState(null, '', '#' + h);
   }
+
+  var FILES = ['city', 'wards', 'ward-streets', 'ward-gates', 'street-areas', 'palaces', 'buildings', 'building-labels', 'palace-gates',
+    'water', 'walls', 'gates', 'streets', 'sites', 'site-areas', 'labels'];
 
   function init() {
     fetchJSON('data/cities.json').then(function (reg) {
@@ -420,20 +505,16 @@
         zoomSnap: 1, attributionControl: true
       });
       map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-      map.attributionControl.addAttribution('复原：本项目，据《长安志》《唐两京城坊考》与考古资料');
-      L.control.scale({ imperial: false }).addTo(map);
+      map.attributionControl.addAttribution('复原：本项目，据《长安志》《唐两京城坊考》与考古资料；遗址范围 &copy; OpenStreetMap 贡献者');
+      L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
       var z = 400;
-      tangPanes.forEach(function (p) { map.createPane(p).style.zIndex = String(z += 10); });
+      PANES.forEach(function (p) { map.createPane(p).style.zIndex = String(z += 10); });
       map.getPane('tang-labels').style.pointerEvents = 'none';
 
-      var names = ['city', 'wards', 'ward-streets', 'palaces', 'walls', 'gates', 'streets', 'sites', 'site-areas', 'labels'];
-      return Promise.all(names.map(function (n) { return fetchJSON(cfg.data + n + '.geojson'); })).then(function (arr) {
+      return Promise.all(FILES.map(function (n) { return fetchJSON(cfg.data + n + '.geojson'); })).then(function (arr) {
         var data = {};
-        names.forEach(function (n, i) { data[n] = arr[i]; });
+        FILES.forEach(function (n, i) { data[n] = arr[i]; });
         DATA = data;
-        build(data);
-        group('base').addTo(map);
-        ['wards', 'palaces', 'walls', 'gates', 'streets'].forEach(function (k) { group(k).addTo(map); });
         setupPanel();
         setupSearch();
         setupYear();
