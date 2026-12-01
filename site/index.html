@@ -4,79 +4,76 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>历代都城地图 · 唐长安城</title>
-  <meta name="description" content="可缩放的唐长安城复原地图：外郭城、宫城、皇城、一百零八坊、东西市、大明宫、兴庆宫及寺观宅第，坐标与今日西安对齐，数据逐项注明出处。">
-  <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css">
+  <meta name="description" content="可缩放的唐长安城复原地图（天宝元年，742）：外郭城、宫城、皇城、一百零八坊、东西市、大明宫、兴庆宫及寺观宅第，坐标与今日西安对齐，数据逐项注明出处。">
+  <link rel="stylesheet" href="vendor/maplibre-gl-5.24.1/maplibre-gl.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <header id="topbar">
-    <div class="brand">
-      <span class="seal">图</span>
-      <div>
-        <h1 id="city-title">唐长安城</h1>
-        <p id="city-period" class="sub"></p>
-      </div>
-    </div>
-    <div class="tools">
-      <label class="visually-hidden" for="city-select">选择城市</label>
-      <select id="city-select" title="选择朝代与城市"></select>
-      <div class="search">
-        <label class="visually-hidden" for="search">搜索坊名、寺观、城门</label>
-        <input id="search" type="search" placeholder="搜索：平康坊、大慈恩寺、春明门…" list="search-list" autocomplete="off">
-        <datalist id="search-list"></datalist>
-      </div>
-      <button id="panel-toggle" type="button" aria-expanded="false" aria-controls="panel">图层</button>
-    </div>
-  </header>
-
   <div id="map" aria-label="唐长安城复原地图"></div>
 
-  <div id="timebar" role="group" aria-label="年份">
-    <div class="row1">
-      <button id="year-minus" type="button" aria-label="前一年">‹</button>
-      <output id="year-label" for="year">742 年 · 唐天宝元年</output>
-      <button id="year-plus" type="button" aria-label="后一年">›</button>
-      <label class="visually-hidden" for="year-presets">跳到重要年份</label>
-      <select id="year-presets" title="跳到重要年份"></select>
+  <div id="loading" role="status" aria-live="polite">
+    <div class="loading-card">
+      <span class="seal big">唐</span>
+      <p>正在铺陈长安城…</p>
+      <div class="bar"><i></i></div>
     </div>
-    <input id="year" type="range" min="582" max="904" step="1" value="742" aria-label="选择年份">
   </div>
 
-  <aside id="panel" hidden>
-    <section>
-      <h2>底图</h2>
-      <div id="base-list" class="list"></div>
-      <label class="slider">唐代图层不透明度
-        <input id="opacity" type="range" min="0" max="100" value="100">
-      </label>
-    </section>
-    <section>
-      <h2>图层</h2>
-      <div id="overlay-list" class="list"></div>
-    </section>
-    <section>
-      <h2>图例</h2>
-      <ul class="legend">
-        <li><i class="sw ward"></i>坊 <i class="sw mainst"></i>通城门的大街</li>
-        <li><i class="sw palace"></i>宫城 <i class="sw hall"></i>殿阁 <i class="sw imperial"></i>皇城 <i class="sw office"></i>衙署</li>
-        <li><i class="sw market"></i>东市、西市 <i class="sw park"></i>苑囿</li>
-        <li><i class="sw water"></i>池 <i class="sw canal"></i>渠</li>
-        <li><i class="sw site"></i>寺观宅第占地（按文献方位示意）</li>
-        <li id="legend-icons"></li>
-        <li>带红圈的图标：现存或已发掘遗址（实测坐标）</li>
-        <li><i>斜体名称</i>：年代未详（照常显示，未必与所选年份同时存在）</li>
-      </ul>
-    </section>
-    <section class="about">
-      <h2>关于这张图</h2>
-      <p>坊名与位置据宋敏求《长安志》、徐松《唐两京城坊考》；城墙、宫城、皇城等尺寸据考古实测；并用小雁塔、大雁塔、含光门、丹凤门等现存遗址的今日坐标校准，误差一般在 50–100 米以内。寺观宅第按古籍所记“西南隅”“南门之东”等方位，画在坊内十六区中相应的一区（示意）。宫内殿阁、皇城衙署、水渠按《唐两京城坊考》所记次序和经行坊里示意；大明宫含元殿、宣政殿、紫宸殿、麟德殿与太液池用遗址实测范围。</p>
-      <p>底部年份滑杆可在 582 年（隋建大兴城）到 904 年（朱温毁城）之间切换。宫殿、坊界、改名与寺观兴废都随年份变化；宅第多据主人生卒推定年代，标为“推定”。</p>
-      <p><a id="sources-link" href="#" target="_blank" rel="noopener">数据来源与可信度说明</a> · <a id="calib-link" href="#" target="_blank" rel="noopener">校准检验表</a></p>
-    </section>
+  <!-- 左上：印章 + 搜索 -->
+  <div id="searchcard" class="float card">
+    <div class="searchrow">
+      <button id="brand" class="seal" type="button" title="关于这张图" aria-label="关于这张图">唐</button>
+      <label class="visually-hidden" for="q">搜索坊名、寺观、宫殿、城门</label>
+      <input id="q" type="search" placeholder="搜索 唐长安城" autocomplete="off" spellcheck="false"
+             role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+      <button id="q-clear" class="icon-btn" type="button" aria-label="清除" hidden>
+        <svg viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg>
+      </button>
+    </div>
+    <div id="results" role="listbox" aria-label="搜索结果" hidden></div>
+  </div>
+
+  <!-- 年代题签 -->
+  <div id="era" class="float" title="本图固定为天宝元年（742）的长安">
+    <b id="city-title">唐长安城</b><span id="era-label">天宝元年 · 742</span>
+  </div>
+
+  <!-- 右上：图层 -->
+  <button id="layers-btn" class="float fab" type="button" aria-expanded="false" aria-controls="layers" title="底图与图层">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 10 5.2-10 5.2L2 7.7zm-7.6 8.4L12 14.8l7.6-3.9 2.4 1.2-10 5.2-10-5.2zm0 4.6 7.6 3.9 7.6-3.9 2.4 1.2-10 5.2-10-5.2z"/></svg>
+    <span>图层</span>
+  </button>
+  <section id="layers" class="float card" hidden aria-label="底图与图层">
+    <header><h2>底图</h2><button class="icon-btn close" type="button" data-close="layers" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button></header>
+    <div id="base-list" class="base-grid"></div>
+    <label id="opacity-row" class="slider" hidden>唐代图层不透明度
+      <input id="opacity" type="range" min="10" max="100" value="70">
+    </label>
+    <h2>图层</h2>
+    <div id="overlay-list" class="list"></div>
+    <h2>图例</h2>
+    <ul class="legend" id="legend"></ul>
+  </section>
+
+  <!-- 右下：缩放与指北 -->
+  <div id="navctl" class="float">
+    <button id="zoom-in" type="button" aria-label="放大" title="放大"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
+    <button id="zoom-out" type="button" aria-label="缩小" title="缩小"><svg viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button>
+    <button id="compass" type="button" aria-label="正北朝上" title="正北朝上"><svg viewBox="0 0 24 24"><path class="n" d="M12 2 16 12H8z"/><path class="s" d="M12 22 8 12h8z"/></svg></button>
+    <button id="home" type="button" aria-label="全城" title="回到全城"><svg viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4zm10 0h6v6h-2V6h-4zM4 14h2v4h4v2H4zm14 0h2v6h-6v-2h4z"/></svg></button>
+  </div>
+
+  <!-- 详情：桌面为左侧抽屉，手机为底部面板 -->
+  <aside id="detail" class="card" hidden aria-live="polite" aria-label="地点详情">
+    <div class="grab" aria-hidden="true"></div>
+    <button class="icon-btn close" type="button" data-close="detail" aria-label="关闭详情"><svg viewBox="0 0 24 24"><path d="M6.4 5 5 6.4 10.6 12 5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6L19 6.4 17.6 5 12 10.6z"/></svg></button>
+    <div id="detail-body"></div>
   </aside>
 
+  <div id="tip" role="tooltip" hidden></div>
+
   <noscript>本地图需要启用 JavaScript。</noscript>
-  <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
+  <script src="vendor/maplibre-gl-5.24.1/maplibre-gl.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

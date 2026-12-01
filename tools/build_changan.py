@@ -788,6 +788,8 @@ def main():
     dump("ward-gates.geojson", ward_gates)
     for name, feats in detail.items():
         dump(name + ".geojson", feats)
+    import changan_context
+    dump("context.geojson", changan_context.build())
 
     cal = calibration(boxes, [p for p in palaces if p["properties"].get("end") == CITY_END])
     lines = [
