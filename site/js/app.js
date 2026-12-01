@@ -7,28 +7,29 @@
   'use strict';
 
   // ---------------------------------------------------------------------------
-  // 配色（宣纸底、朱红宫城、赭色城墙）
+  // 配色：暖象牙底、同一色温的低饱和色系（朱红只留给宫城轮廓与城墙）
   var C = {
-    bg: '#e8dfc8', city: '#f6f1e4', ward: '#efe7d3', wardLine: '#d8caae',
-    palace: '#f3e0d4', palaceLine: '#a5503f', imperial: '#ebe5d8', imperialLine: '#b49d82',
-    market: '#f5e3bd', marketLine: '#d0a85f', park: '#d9e8c6', parkLine: '#a3c48a',
-    street: '#fbf8f0', mainStreet: '#f6e7b8', mainStreetLine: '#e2c777',
-    wardStreet: '#faf6ec', wardLane: '#f5efe1',
-    hall: '#ead6c8', hallLine: '#b88a73', office: '#dfe5ee', officeLine: '#9db0c8',
-    water: '#b4d5e2', waterLine: '#8cbcd0', canal: '#7fb3cc',
-    wall: '#6e5240', innerWall: '#9b4c3c',
-    river: '#9cc2d4', riverText: '#4d7d96',
-    label: '#6f5f48', area: '#8a3324', halo: '#fbf7ec'
+    bg: '#f2ede1', city: '#fcfaf4', ward: '#ece3cf', wardLine: '#ddd1b8',
+    palace: '#f2e3d9', palaceLine: '#a8604f', imperial: '#ece6da', imperialLine: '#b8a58c',
+    market: '#f2e6cc', marketLine: '#c8ad7f', park: '#e2e5cf', parkLine: '#adb592',
+    street: '#fcfaf4', mainStreet: '#f9eed0', mainStreetLine: '#d8c9ad', streetLine: '#e2d7c2',
+    wardStreet: '#f8f4ea', wardLane: '#f3ecdd',
+    hall: '#ead9cc', hallLine: '#b48d78', office: '#e8e2d6', officeLine: '#b5a68d',
+    water: '#bdd7dc', waterLine: '#9bbfc8', canal: '#8db7c3', canalBank: '#d3e2df',
+    wall: '#6e5240', wallTop: '#b49a7c', wallShadow: 'rgba(70,50,30,0.16)', innerWall: '#9b5545', innerWallTop: '#cfa58f',
+    shadow: 'rgba(90,70,40,0.13)',
+    river: '#a9c8d2', riverText: '#5a8295',
+    label: '#6f5f48', area: '#8a3324', halo: '#fbf8f0'
   };
   var SITE_AREA = {
-    '寺': ['#f3ddd5', '#d39b88'], '塔': ['#f3ddd5', '#d39b88'], '观': ['#d6ecdf', '#86bd9d'], '祠': ['#ebe0f3', '#b598cf'],
-    '宅': ['#e9e7e3', '#b9b4ab'], '署': ['#e0e8f2', '#9fb3cf'], '庙': ['#f1e6d3', '#cfaa71'], '园': ['#d6ebc8', '#9fcb88'], '其他': ['#eee', '#bbb']
+    '寺': ['#f0e0d6', '#cfa08f'], '塔': ['#f0e0d6', '#cfa08f'], '观': ['#e1e8d6', '#9fb38c'], '祠': ['#e8e0ea', '#b3a0bd'],
+    '宅': ['#e9e4da', '#bdb2a0'], '署': ['#e6e1d6', '#b9ab93'], '庙': ['#efe4cf', '#c9a874'], '园': ['#e0e6cc', '#aab98e'], '其他': ['#ebe7df', '#bbb3a5']
   };
   // [图标底色, 文字色]
   var CAT = {
-    '寺': ['#c0504d', '#a03f3b'], '观': ['#2e8b57', '#226e44'], '祠': ['#8e5bb5', '#71449a'], '宅': ['#7d7d7d', '#5f5f5f'],
-    '署': ['#4a77b4', '#365f98'], '庙': ['#b0813a', '#8c6427'], '园': ['#4f9a3b', '#3b7b2b'], '宫': ['#a33b2b', '#8a3022'],
-    '阁': ['#b5583f', '#93442f'], '社': ['#b0813a', '#8c6427'], '其他': ['#888', '#666']
+    '寺': ['#b55a4c', '#97463a'], '观': ['#4f8763', '#3a6b4b'], '祠': ['#87649f', '#6c4d84'], '宅': ['#7d776d', '#5f5a52'],
+    '署': ['#5f7891', '#4a6077'], '庙': ['#a8823f', '#86652d'], '园': ['#6b8f4b', '#527238'], '宫': ['#a3402f', '#8a3324'],
+    '阁': ['#ad5c43', '#8f4733'], '社': ['#a8823f', '#86652d'], '其他': ['#888', '#666']
   };
   CAT['塔'] = CAT['寺']; CAT['楼'] = CAT['阁']; CAT['亭'] = CAT['阁'];
 
@@ -149,6 +150,7 @@
     SRC.water = fc(D.water.features.filter(fAlive).map(function (f) {
       return reg(f, { kind: f.properties.kind, dashed: f.properties.date_cert === '未详' });
     }));
+    SRC.canals = fc(canalPieces(SRC.water.features.filter(function (f) { return f.properties.kind === 'canal'; }), SRC.streetareas.features));
     // 寺观宅第的占地示意
     var siteIdx = {};
     var sitePts = [];
@@ -195,7 +197,7 @@
     var gatePts = D.gates.features.filter(fAlive).map(function (f) {
       var p = f.properties;
       var major = p.side !== '皇城' && p.side !== '宫城' && ['兴安门', '建福门', '望仙门', '延政门'].indexOf(p.name) < 0;
-      return reg(f, { L: major ? 'gmaj' : 'gmin', icon: major ? 'gate' : 'gate-s', label: fw(nameAt(p)), sk: major ? 0 : 1 });
+      return reg(f, { L: major ? 'gmaj' : 'gmin', icon: major ? 'gate' : 'gate-s', label: fw(nameAt(p)), sk: major ? 0 : 1, gs: gateSide(p, f.geometry.coordinates) });
     });
     var pgPts = D['palace-gates'].features.filter(fAlive).map(function (f) {
       var p = f.properties;
@@ -225,6 +227,82 @@
     });
   }
   function fAlive(f) { return alive(f.properties); }
+
+  // 城门名标在城墙外侧（S 南、N 北、E 东、W 西）
+  var GATE_SIDE = { '朱雀门': 'S', '安上门': 'S', '含光门': 'S', '景风门': 'E', '延喜门': 'E', '顺义门': 'W', '安福门': 'W', '承天门': 'S', '玄武门': 'N' };
+  function gateSide(p, ll) {
+    if (GATE_SIDE[p.name]) return GATE_SIDE[p.name];
+    if (p.side === '南') return 'S';
+    if (p.side === '东') return 'E';
+    if (p.side === '西') return 'W';
+    // 北墙东段的门（兴安门以东）是大明宫南门，北面是宫内，名字放在墙南
+    return ll[0] > 108.95 ? 'S' : 'N';
+  }
+
+  // ---------------------------------------------------------------------------
+  // 水渠：拐角改成圆弧，再按是否在大街内切段——
+  // 顺着大街走的段画在街面之上（否则会被街面盖住），横穿大街的段画在街面之下（街面压过去，像桥）。
+  var MX = 92030, MY = 110950; // 北纬 34.25° 附近，1 度经度、纬度约合的米数
+  function smoothLine(c, R) {
+    if (c.length < 3) return c.slice();
+    var out = [c[0]];
+    function dist(a, b) { return Math.hypot((b[0] - a[0]) * MX, (b[1] - a[1]) * MY); }
+    function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+    for (var i = 1; i < c.length - 1; i++) {
+      var a = c[i - 1], v = c[i], b = c[i + 1];
+      var la = dist(a, v), lb = dist(v, b);
+      var d = Math.min(R, la * 0.45, lb * 0.45);
+      if (d < 1) { out.push(v); continue; }
+      var p0 = lerp(v, a, d / la), p2 = lerp(v, b, d / lb);
+      for (var k = 0; k <= 8; k++) {
+        var t = k / 8, u = 1 - t;
+        out.push([u * u * p0[0] + 2 * u * t * v[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * v[1] + t * t * p2[1]]);
+      }
+    }
+    out.push(c[c.length - 1]);
+    return out;
+  }
+  function canalPieces(canals, streets) {
+    var rects = streets.map(function (f) {
+      var r = FEAT[f._i].g.coordinates[0], x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      r.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+      return { x0: x0, x1: x1, y0: y0, y1: y1, h: (x1 - x0) * MX > (y1 - y0) * MY };
+    });
+    function part(a, b) {
+      var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      var h = Math.abs(b[0] - a[0]) * MX >= Math.abs(b[1] - a[1]) * MY, over = false;
+      for (var i = 0; i < rects.length; i++) {
+        var r = rects[i];
+        if (mx < r.x0 || mx > r.x1 || my < r.y0 || my > r.y1) continue;
+        if (r.h !== h) return 'u';
+        over = true;
+      }
+      return over ? 'o' : 'u';
+    }
+    var out = [];
+    canals.forEach(function (f) {
+      var F = FEAT[f._i];
+      var c = smoothLine(F.g.coordinates, 60);
+      F.g = { type: 'LineString', coordinates: c };   // 悬停、选中也用圆角后的线
+      var dense = [c[0]];
+      for (var i = 1; i < c.length; i++) {
+        var a = c[i - 1], b = c[i], n = Math.max(1, Math.ceil(Math.hypot((b[0] - a[0]) * MX, (b[1] - a[1]) * MY) / 12));
+        for (var k = 1; k <= n; k++) dense.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+      }
+      var cur = null, run = null;
+      for (i = 1; i < dense.length; i++) {
+        var t = part(dense[i - 1], dense[i]);
+        if (t !== cur) {
+          if (run) out.push(run);
+          cur = t;
+          run = { type: 'Feature', properties: { _i: f._i, part: t, dashed: f.properties.dashed }, geometry: { type: 'LineString', coordinates: [dense[i - 1]] } };
+        }
+        run.geometry.coordinates.push(dense[i]);
+      }
+      if (run) out.push(run);
+    });
+    return out;
+  }
   function findIn(col, name) {
     for (var i = 0; i < col.features.length; i++) {
       var f = col.features[i];
@@ -307,6 +385,8 @@
 
   // 不透明度可随现代底图调整的图层：[图层, 属性, 原值]
   var OPAC = [];
+  // 文字光晕：与城内底色相融的柔和描边
+  var HALO = 'rgba(251,248,240,0.94)', HALO_OUT = 'rgba(242,237,225,0.92)';
 
   function poiLayer(id, L, minzoom, size) {
     return {
@@ -319,7 +399,7 @@
         'symbol-sort-key': ['get', 'sk']
       },
       paint: {
-        'text-color': ['get', 'tc'], 'text-halo-color': C.halo, 'text-halo-width': 1.4, 'text-halo-blur': 0.2,
+        'text-color': ['get', 'tc'], 'text-halo-color': HALO, 'text-halo-width': 1.8, 'text-halo-blur': 0.6,
         'text-opacity': fadeInU(minzoom), 'icon-opacity': fadeInU(minzoom)
       }
     };
@@ -332,7 +412,8 @@
       glyphs: 'fonts/{fontstack}/{range}.pbf',
       sources: {
         dem: {
-          type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 14,
+          // 只取到第 10 级：放大时由低分辨率插值，晕渲自然柔化，不出现碎纹
+          type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 10,
           tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
           attribution: '地形晕渲：今日 DEM（Mapzen Terrain Tiles / AWS Open Data，SRTM 等）'
         },
@@ -362,16 +443,16 @@
       add({ id: 'base-' + b, type: 'raster', source: 'base-' + b, layout: { visibility: 'none' } });
     });
     add({ id: 'hillshade', type: 'hillshade', source: 'dem', paint: {
-      'hillshade-exaggeration': 0.5, 'hillshade-illumination-direction': 315,
-      'hillshade-shadow-color': 'rgba(92,72,40,0.55)', 'hillshade-highlight-color': 'rgba(255,250,235,0.45)',
-      'hillshade-accent-color': 'rgba(92,72,40,0.25)'
+      'hillshade-exaggeration': 0.45, 'hillshade-illumination-direction': 315,
+      'hillshade-shadow-color': 'rgba(110,90,60,0.2)', 'hillshade-highlight-color': 'rgba(255,253,246,0.16)',
+      'hillshade-accent-color': 'rgba(110,90,60,0.06)'
     } });
 
     // ---------- 城外背景 ----------
     add({ id: 'jinyuan-fill', type: 'fill', source: 'context', filter: ['==', ['get', 'kind'], 'jinyuan'],
-      paint: { 'fill-color': '#9fb47d', 'fill-opacity': 0.13 } });
+      paint: { 'fill-color': '#b3b994', 'fill-opacity': 0.14 } });
     add({ id: 'jinyuan-line', type: 'line', source: 'context', filter: ['==', ['get', 'kind'], 'jinyuan'],
-      paint: { 'line-color': '#7f955c', 'line-width': Z([10, 1, 15, 2]), 'line-dasharray': [4, 3], 'line-opacity': 0.8 } });
+      paint: { 'line-color': '#97a07a', 'line-width': Z([10, 1, 15, 1.8]), 'line-dasharray': [4, 3], 'line-opacity': 0.75 } });
     add({ id: 'river', type: 'line', source: 'context', filter: ['==', ['get', 'kind'], 'river-modern'],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': C.river, 'line-width': ZE([9, 1, 13, 2.2, 17, 6]), 'line-opacity': 0.9 } });
@@ -379,6 +460,7 @@
       paint: { 'line-color': '#9c8664', 'line-width': Z([11, 1, 16, 3]), 'line-opacity': 0.9 } });
 
     // ---------- 城内 ----------
+    add({ id: 'city-shadow', type: 'line', source: 'city', paint: { 'line-color': 'rgba(90,70,40,0.10)', 'line-width': ZE([10, 4, 14, 12, 17, 30]), 'line-blur': ZE([10, 4, 14, 12, 17, 30]), 'line-opacity': op('city-shadow', 'line-opacity', 1) } });
     add({ id: 'city', type: 'fill', source: 'city', paint: { 'fill-color': C.city, 'fill-opacity': op('city', 'fill-opacity', 1) } });
     add({ id: 'wards-fill', type: 'fill', source: 'wards', paint: { 'fill-color': C.ward, 'fill-opacity': op('wards-fill', 'fill-opacity', 1) } });
     add({ id: 'wards-line', type: 'line', source: 'wards', paint: { 'line-color': C.wardLine, 'line-width': Z([11, 0.4, 14, 0.9, 17, 1.6]), 'line-opacity': op('wards-line', 'line-opacity', 1) } });
@@ -387,31 +469,53 @@
     add({ id: 'palaces-fill', type: 'fill', source: 'palaces', paint: { 'fill-color': PK, 'fill-opacity': op('palaces-fill', 'fill-opacity', 1) } });
     add({ id: 'palaces-line', type: 'line', source: 'palaces', filter: ['!=', ['get', 'kind'], 'street-area'],
       paint: { 'line-color': PL, 'line-width': Z([11, 0.6, 14, 1.2, 17, 2]), 'line-opacity': op('palaces-line', 'line-opacity', 1) } });
+    // 水渠（横穿大街的段）：画在街面之下，街面压过去即成桥
+    var CW = ['interpolate', ['exponential', 2], ['zoom'], 11, 1, 13, 1.6, 14, 2.3, 16, 4.6, 18, 13];
+    var CB = ['interpolate', ['exponential', 2], ['zoom'], 11, 2, 14, 4.5, 16, 8.5, 18, 21];
+    function canal(id, part, dashed, cap) {
+      var f = ['all', ['==', ['get', 'dashed'], dashed]];
+      if (part) f.push(['==', ['get', 'part'], part]);
+      add({ id: id + '-bank', type: 'line', source: 'canals', filter: f, minzoom: 13,
+        layout: { 'line-cap': cap, 'line-join': 'round' },
+        paint: { 'line-color': C.canalBank, 'line-width': CB, 'line-opacity': op(id + '-bank', 'line-opacity', Z([13, 0, 13.6, 0.9])) } });
+      var l = add({ id: id, type: 'line', source: 'canals', filter: f,
+        layout: { 'line-cap': cap, 'line-join': 'round' },
+        paint: { 'line-color': C.canal, 'line-width': CW, 'line-opacity': op(id, 'line-opacity', 1) } });
+      if (dashed) l.paint['line-dasharray'] = [2, 1.5];
+    }
+    canal('canal-u', 'u', false, 'round');
+    canal('canal-d', null, true, 'butt');
+    // 大街：先画极细暖灰描边，再盖不透明街面，十字路口不会叠出色块
+    add({ id: 'streetareas-casing', type: 'line', source: 'streetareas', minzoom: 11.5,
+      paint: { 'line-color': ['match', ['get', 'kind'], 'main-street-area', C.mainStreetLine, C.streetLine],
+        'line-width': Z([11.5, 0.6, 14, 1.4, 17, 2.6]), 'line-opacity': op('streetareas-casing', 'line-opacity', Z([11.5, 0, 12.5, 1])) } });
     add({ id: 'streetareas', type: 'fill', source: 'streetareas',
       paint: { 'fill-color': ['match', ['get', 'kind'], 'main-street-area', C.mainStreet, C.street], 'fill-opacity': op('streetareas', 'fill-opacity', 1) } });
-    add({ id: 'streetareas-line', type: 'line', source: 'streetareas', filter: ['==', ['get', 'kind'], 'main-street-area'], minzoom: 13,
-      paint: { 'line-color': C.mainStreetLine, 'line-width': Z([13, 0.3, 16, 1]), 'line-opacity': op('streetareas-line', 'line-opacity', 1) } });
     add({ id: 'wardstreets', type: 'fill', source: 'wardstreets', minzoom: 12.8, filter: ['==', ['get', 'kind'], 'ward-street'],
       paint: { 'fill-color': C.wardStreet, 'fill-opacity': op('wardstreets', 'fill-opacity', Z([12.8, 0, 13.4, 1])) } });
     add({ id: 'wardlanes', type: 'fill', source: 'wardstreets', minzoom: 14.6, filter: ['==', ['get', 'kind'], 'ward-lane'],
       paint: { 'fill-color': C.wardLane, 'fill-opacity': op('wardlanes', 'fill-opacity', Z([14.6, 0, 15.2, 1])) } });
+    // 水渠（顺着大街走的段）：画在街面之上，平头收口，不伸进横街
+    canal('canal-o', 'o', false, 'butt');
     // 城内微地形（今 DEM）：极淡，能看出乐游原等高地
     add({ id: 'hillshade-in', type: 'hillshade', source: 'dem', minzoom: 10, maxzoom: 16, paint: {
       'hillshade-exaggeration': 0.6, 'hillshade-illumination-direction': 315,
-      'hillshade-shadow-color': 'rgba(92,72,40,0.16)', 'hillshade-highlight-color': 'rgba(255,255,255,0.10)',
-      'hillshade-accent-color': 'rgba(92,72,40,0.06)'
+      'hillshade-shadow-color': 'rgba(110,90,60,0.10)', 'hillshade-highlight-color': 'rgba(255,255,255,0.06)',
+      'hillshade-accent-color': 'rgba(110,90,60,0.03)'
     } });
     add({ id: 'water-fill', type: 'fill', source: 'water', filter: ['==', ['get', 'kind'], 'water'],
-      paint: { 'fill-color': C.water, 'fill-outline-color': C.waterLine, 'fill-opacity': op('water-fill', 'fill-opacity', 1) } });
-    add({ id: 'canal', type: 'line', source: 'water', filter: ['all', ['==', ['get', 'kind'], 'canal'], ['!=', ['get', 'dashed'], true]],
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': C.canal, 'line-width': ZE([11, 0.7, 14, 1.8, 17, 4.5]), 'line-opacity': op('canal', 'line-opacity', 1) } });
-    add({ id: 'canal-dashed', type: 'line', source: 'water', filter: ['all', ['==', ['get', 'kind'], 'canal'], ['==', ['get', 'dashed'], true]],
-      paint: { 'line-color': C.canal, 'line-width': ZE([11, 0.7, 14, 1.8, 17, 4.5]), 'line-dasharray': [2, 1.5], 'line-opacity': op('canal-dashed', 'line-opacity', 1) } });
+      paint: { 'fill-color': C.water, 'fill-opacity': op('water-fill', 'fill-opacity', 1) } });
+    add({ id: 'water-line', type: 'line', source: 'water', filter: ['==', ['get', 'kind'], 'water'],
+      paint: { 'line-color': C.waterLine, 'line-width': Z([12, 0.5, 16, 1.4]), 'line-opacity': op('water-line', 'line-opacity', 0.8) } });
+    // 寺观宅第、殿阁衙署：淡色实底 + 极轻投影 + 实线轮廓
+    add({ id: 'siteareas-shadow', type: 'fill', source: 'siteareas', minzoom: 14,
+      paint: { 'fill-color': C.shadow, 'fill-translate': [1, 1.5], 'fill-antialias': false, 'fill-opacity': op('siteareas-shadow', 'fill-opacity', Z([14, 0, 14.5, 1])) } });
     add({ id: 'siteareas', type: 'fill', source: 'siteareas', minzoom: 14,
       paint: { 'fill-color': ['get', 'fill'], 'fill-opacity': op('siteareas', 'fill-opacity', Z([14, 0, 14.5, 1])) } });
     add({ id: 'siteareas-line', type: 'line', source: 'siteareas', minzoom: 14,
-      paint: { 'line-color': ['get', 'line'], 'line-width': 1, 'line-dasharray': [3, 3], 'line-opacity': op('siteareas-line', 'line-opacity', Z([14, 0, 14.5, 1])) } });
+      paint: { 'line-color': ['get', 'line'], 'line-width': Z([14, 0.7, 17, 1.2]), 'line-opacity': op('siteareas-line', 'line-opacity', Z([14, 0, 14.5, 0.9])) } });
+    add({ id: 'buildings-shadow', type: 'fill', source: 'buildings', minzoom: 13.4,
+      paint: { 'fill-color': C.shadow, 'fill-translate': [1, 1.5], 'fill-antialias': false, 'fill-opacity': op('buildings-shadow', 'fill-opacity', Z([13.4, 0, 14, 1])) } });
     add({ id: 'buildings-fill', type: 'fill', source: 'buildings', minzoom: 13.4,
       paint: { 'fill-color': ['match', ['get', 'kind'], 'hall', C.hall, 'office', C.office, C.park],
         'fill-opacity': op('buildings-fill', 'fill-opacity', Z([13.4, 0, 14, 1])) } });
@@ -421,14 +525,27 @@
 
     // 城墙
     var W = function (a, b, c) { return ZE([11, a, 14, b, 17, c]); };
-    add({ id: 'wall-outer', type: 'line', source: 'walls', filter: ['==', ['get', 'kind'], 'outer-wall'],
-      layout: { 'line-join': 'round' }, paint: { 'line-color': C.wall, 'line-width': W(1.4, 3, 7), 'line-opacity': op('wall-outer', 'line-opacity', 1) } });
+    var isOuter = ['==', ['get', 'kind'], 'outer-wall'], isInner = ['==', ['get', 'kind'], 'inner-wall'];
+    // 单侧柔和投影（向东南偏移），让城墙有厚度
+    [['wall-shadow', ['any', isOuter, ['==', ['get', 'kind'], 'outer-wall-uncertain']], W(2.6, 6, 15), W(1.5, 3, 7)],
+     ['wall-shadow-in', isInner, W(1.6, 3.5, 8), W(1, 2, 4)]].forEach(function (w) {
+      add({ id: w[0], type: 'line', source: 'walls', filter: w[1], layout: { 'line-join': 'round' },
+        paint: { 'line-color': C.wallShadow, 'line-width': w[2], 'line-blur': w[3], 'line-translate': [1.5, 2],
+          'line-opacity': op(w[0], 'line-opacity', 1) } });
+    });
+    add({ id: 'wall-outer', type: 'line', source: 'walls', filter: isOuter,
+      layout: { 'line-join': 'round' }, paint: { 'line-color': C.wall, 'line-width': W(1.8, 4, 10), 'line-opacity': op('wall-outer', 'line-opacity', 1) } });
     add({ id: 'wall-outer-u', type: 'line', source: 'walls', filter: ['==', ['get', 'kind'], 'outer-wall-uncertain'],
-      paint: { 'line-color': C.wall, 'line-width': W(1.2, 2.6, 6), 'line-dasharray': [2, 1.6], 'line-opacity': op('wall-outer-u', 'line-opacity', 0.85) } });
-    add({ id: 'wall-inner', type: 'line', source: 'walls', filter: ['==', ['get', 'kind'], 'inner-wall'],
-      layout: { 'line-join': 'round' }, paint: { 'line-color': C.innerWall, 'line-width': W(0.9, 2, 4.5), 'line-opacity': op('wall-inner', 'line-opacity', 1) } });
+      paint: { 'line-color': C.wall, 'line-width': W(1.5, 3.4, 8.5), 'line-dasharray': [2, 1.6], 'line-opacity': op('wall-outer-u', 'line-opacity', 0.85) } });
+    add({ id: 'wall-inner', type: 'line', source: 'walls', filter: isInner,
+      layout: { 'line-join': 'round' }, paint: { 'line-color': C.innerWall, 'line-width': W(1.1, 2.6, 6), 'line-opacity': op('wall-inner', 'line-opacity', 1) } });
+    // 墙顶一道浅色细线：放大后城墙成为“双线”的墙体，而不是一根铁丝
+    [['wall-top', isOuter, C.wallTop, W(0.3, 1, 3.2)], ['wall-top-in', isInner, C.innerWallTop, W(0.2, 0.6, 1.8)]].forEach(function (w) {
+      add({ id: w[0], type: 'line', source: 'walls', minzoom: 13, filter: w[1], layout: { 'line-join': 'round' },
+        paint: { 'line-color': w[2], 'line-width': w[3], 'line-opacity': op(w[0], 'line-opacity', Z([13, 0, 13.8, 0.9])) } });
+    });
     add({ id: 'wall-jiacheng', type: 'line', source: 'walls', filter: ['==', ['get', 'kind'], 'jiacheng'],
-      paint: { 'line-color': C.innerWall, 'line-width': W(0.7, 1.5, 3), 'line-dasharray': [1, 2], 'line-opacity': op('wall-jiacheng', 'line-opacity', 0.85) } });
+      paint: { 'line-color': C.innerWall, 'line-width': W(0.8, 1.8, 3.6), 'line-dasharray': [1, 2], 'line-opacity': op('wall-jiacheng', 'line-opacity', 0.85) } });
     // 主干道点击区（透明）
     add({ id: 'streets-hit', type: 'line', source: 'streets', paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': Z([11, 6, 16, 24]) } });
 
@@ -449,15 +566,15 @@
     add({ id: 'sym-river', type: 'symbol', source: 'context', minzoom: 10, filter: ['==', ['get', 'kind'], 'river-modern'],
       layout: { 'symbol-placement': 'line', 'text-field': ['get', 'label'], 'text-font': TEXT_REG, 'text-size': Z([10, 10.5, 15, 13]),
         'symbol-spacing': 420, 'text-letter-spacing': 0.15, 'text-max-angle': 35 },
-      paint: { 'text-color': C.riverText, 'text-halo-color': 'rgba(246,241,228,0.9)', 'text-halo-width': 1.3 } });
+      paint: { 'text-color': C.riverText, 'text-halo-color': HALO_OUT, 'text-halo-width': 1.6, 'text-halo-blur': 0.6 } });
     add({ id: 'sym-street', type: 'symbol', source: 'streets', minzoom: 12.6,
       layout: { 'symbol-placement': 'line', 'text-field': ['get', 'label'], 'text-font': TEXT_REG, 'text-size': Z([12.6, 10.5, 16, 14]),
         'symbol-spacing': 360, 'text-letter-spacing': 0.5, 'text-max-angle': 20 },
-      paint: { 'text-color': '#93702e', 'text-halo-color': C.halo, 'text-halo-width': 1.6, 'text-opacity': fadeIn(12.6) } });
+      paint: { 'text-color': '#8c7046', 'text-halo-color': C.mainStreet, 'text-halo-width': 1.8, 'text-halo-blur': 0.6, 'text-opacity': fadeIn(12.6) } });
     add({ id: 'sym-terrain', type: 'symbol', source: 'context', minzoom: 10, maxzoom: 15,
       filter: ['==', ['get', 'kind'], 'terrain-label'],
       layout: { 'text-field': ['get', 'label'], 'text-font': TEXT_REG, 'text-size': Z([10, 12, 14, 15]), 'text-letter-spacing': 0.6 },
-      paint: { 'text-color': '#8a7650', 'text-halo-color': 'rgba(246,241,228,0.85)', 'text-halo-width': 1.4 } });
+      paint: { 'text-color': '#8a7650', 'text-halo-color': HALO_OUT, 'text-halo-width': 1.8, 'text-halo-blur': 0.8 } });
     add(poiLayer('sym-site3', 'site3', 15.6, 12));
     add(poiLayer('sym-b3', 'b3', 15.8, 12));
     add(poiLayer('sym-pg2', 'pg2', 15.6, 11.5));
@@ -468,26 +585,37 @@
     add(poiLayer('sym-b1', 'b1', 13.8, 13));
     add({ id: 'sym-ward', type: 'symbol', source: 'labels', minzoom: 12.9, filter: ['==', ['get', 'kind'], 'ward-label'],
       layout: { 'text-field': ['get', 'label'], 'text-font': TEXT_REG, 'text-size': Z([12.9, 10, 14, 12, 16, 15, 18, 18]),
-        'text-letter-spacing': 0.12, 'text-padding': 3, 'text-max-width': 8 },
-      paint: { 'text-color': C.label, 'text-halo-color': C.halo, 'text-halo-width': 1.3, 'text-opacity': fadeIn(12.9) } });
+        'text-letter-spacing': 0.15, 'text-padding': 3, 'text-max-width': 8 },
+      // 光晕取坊的底色：压到坊内街巷时把线条遮住，字不显得“压线”
+      paint: { 'text-color': C.label, 'text-halo-color': C.ward, 'text-halo-width': 2, 'text-halo-blur': 0.8, 'text-opacity': fadeIn(12.9) } });
     add(poiLayer('sym-gmin', 'gmin', 13.6, 12));
     add({ id: 'sym-context', type: 'symbol', source: 'context', minzoom: 10, filter: ['==', ['get', 'kind'], 'context-label'],
       layout: { 'text-field': ['get', 'label'], 'text-font': TEXT_REG,
-        'text-size': Z([10, ['match', ['get', 'size'], 'l', 13, 11], 14, ['match', ['get', 'size'], 'l', 17, 14]]), 'text-letter-spacing': 0.3 , 'text-max-width': 20 },
-      paint: { 'text-color': '#6d7550', 'text-halo-color': 'rgba(246,241,228,0.9)', 'text-halo-width': 1.4 } });
+        'text-size': Z([10, ['match', ['get', 'size'], 'l', 13, 11], 14, ['match', ['get', 'size'], 'l', 17, 14]]), 'text-letter-spacing': 0.35, 'text-max-width': 20 },
+      paint: { 'text-color': '#6f7556', 'text-halo-color': HALO_OUT, 'text-halo-width': 1.8, 'text-halo-blur': 0.8 } });
     var gm = poiLayer('sym-gmaj', 'gmaj', 11.2, 12);
-    gm.layout['text-variable-anchor'] = ['top', 'bottom', 'right', 'left'];
-    gm.layout['text-radial-offset'] = 0.9;
-    gm.paint['text-color'] = '#5e4535';
+    gm.layout['text-letter-spacing'] = 0.12;
     gm.paint['text-opacity'] = fadeIn(11.7);
     add(gm);
+    // 城门名：放在城墙外侧，不压墙线；外侧放不下再退到两旁
+    var GATE_ANCHOR = ['match', ['get', 'gs'],
+      'S', ['literal', ['top', [0, 1], 'left', [0.9, 0.2], 'right', [-0.9, 0.2]]],
+      'N', ['literal', ['bottom', [0, -1], 'left', [0.9, -0.2], 'right', [-0.9, -0.2]]],
+      'E', ['literal', ['left', [1, 0], 'top', [0.2, 0.9], 'bottom', [0.2, -0.9]]],
+      ['literal', ['right', [-1, 0], 'top', [-0.2, 0.9], 'bottom', [-0.2, -0.9]]]];
+    L.forEach(function (l) {
+      if (l.id !== 'sym-gmaj' && l.id !== 'sym-gmin') return;
+      delete l.layout['text-variable-anchor'];
+      delete l.layout['text-radial-offset'];
+      l.layout['text-variable-anchor-offset'] = GATE_ANCHOR;
+    });
     L.forEach(function (l) { if (/^sym-(g|pg)/.test(l.id)) l.paint['text-color'] = '#5e4535'; });
     add({ id: 'sym-area', type: 'symbol', source: 'labels', minzoom: 10, maxzoom: 15.6, filter: ['==', ['get', 'kind'], 'area-label'],
       layout: { 'text-field': ['get', 'label'], 'text-font': TEXT_BOLD,
         'text-size': Z([10, ['match', ['get', 'size'], 'l', 11, 9.5], 12, ['match', ['get', 'size'], 'l', 14, 11.5],
           13, ['match', ['get', 'size'], 'l', 17, 13], 15, ['match', ['get', 'size'], 'l', 21, 16]]),
-        'text-letter-spacing': 0.25, 'text-padding': 4, 'text-allow-overlap': false },
-      paint: { 'text-color': C.area, 'text-halo-color': C.halo, 'text-halo-width': 2,
+        'text-letter-spacing': 0.4, 'text-padding': 4, 'text-allow-overlap': false },
+      paint: { 'text-color': C.area, 'text-halo-color': HALO, 'text-halo-width': 2, 'text-halo-blur': 0.8,
         'text-opacity': Z([14.8, 1, 15.5, 0]) } });
     return style;
   }
@@ -497,18 +625,18 @@
   var GROUPS = [
     ['坊与坊名', ['wards-fill', 'wards-line', 'sym-ward'], true],
     ['宫城、皇城、市、苑', ['palaces-fill', 'palaces-line', 'sym-area'], true],
-    ['大街与街名', ['streetareas', 'streetareas-line', 'sym-street'], true],
-    ['水系（池、渠）', ['water-fill', 'canal', 'canal-dashed'], true],
-    ['城墙与城门', ['wall-outer', 'wall-outer-u', 'wall-inner', 'wall-jiacheng', 'sym-gmaj', 'sym-gmin'], true],
-    ['宫殿、衙署（放大后显示）', ['buildings-fill', 'buildings-line', 'sym-b1', 'sym-b2', 'sym-b3', 'sym-pg1', 'sym-pg2'], true],
-    ['寺观、宅第（放大后显示）', ['siteareas', 'siteareas-line', 'sym-site1', 'sym-site2', 'sym-site3'], true],
+    ['大街与街名', ['streetareas', 'streetareas-casing', 'sym-street'], true],
+    ['水系（池、渠）', ['water-fill', 'water-line', 'canal-u', 'canal-u-bank', 'canal-o', 'canal-o-bank', 'canal-d', 'canal-d-bank'], true],
+    ['城墙与城门', ['wall-shadow', 'wall-shadow-in', 'wall-outer', 'wall-outer-u', 'wall-inner', 'wall-top', 'wall-top-in', 'wall-jiacheng', 'sym-gmaj', 'sym-gmin'], true],
+    ['宫殿、衙署（放大后显示）', ['buildings-shadow', 'buildings-fill', 'buildings-line', 'sym-b1', 'sym-b2', 'sym-b3', 'sym-pg1', 'sym-pg2'], true],
+    ['寺观、宅第（放大后显示）', ['siteareas-shadow', 'siteareas', 'siteareas-line', 'sym-site1', 'sym-site2', 'sym-site3'], true],
     ['坊内街巷与坊门', ['wardstreets', 'wardlanes', 'sym-wg'], true],
     ['地形晕渲（今日地形）', ['hillshade', 'hillshade-in', 'sym-terrain'], true],
     ['今日河道（非唐代河道）', ['river', 'sym-river'], true],
     ['禁苑、汉城遗址（示意）', ['jinyuan-fill', 'jinyuan-line', 'han-wall', 'sym-context'], true]
   ];
   var BASES = [
-    ['none', '复原图', 'linear-gradient(135deg,#f6f1e4 0 45%,#e8dfc8 45%)'],
+    ['none', '复原图', 'linear-gradient(135deg,#fcfaf4 0 45%,#f2ede1 45%)'],
     ['carto', '现代浅色', 'linear-gradient(135deg,#f2f2f0 0 50%,#dfe7ec 50%)'],
     ['osm', '现代街道', 'linear-gradient(135deg,#f2efe9 0 40%,#fcd6a4 40% 52%,#f2efe9 52%)'],
     ['esri', '卫星影像', 'linear-gradient(135deg,#566b4a,#8c8a6a 60%,#4b5b45)']
@@ -516,7 +644,7 @@
 
   // 点击 / 悬停可响应的图层（越靠前越优先）
   var HIT = ['sym-area', 'sym-gmaj', 'sym-context', 'sym-gmin', 'sym-ward', 'sym-b1', 'sym-site1', 'sym-pg1', 'sym-b2', 'sym-site2',
-    'sym-pg2', 'sym-b3', 'sym-site3', 'sym-terrain', 'buildings-fill', 'siteareas', 'water-fill', 'canal', 'canal-dashed',
+    'sym-pg2', 'sym-b3', 'sym-site3', 'sym-terrain', 'buildings-fill', 'siteareas', 'water-fill', 'canal-o', 'canal-u', 'canal-d',
     'streets-hit', 'palaces-fill', 'wards-fill', 'han-wall', 'river', 'jinyuan-fill'];
 
   // ---------------------------------------------------------------------------
@@ -879,7 +1007,7 @@
       '<li><i class="poi ring" style="background:' + CAT['寺'][0] + '">' + svg('寺') + '</i>红圈：现存或已发掘遗址（实测位置）</li>',
       '<li><i class="poi" style="background:' + CAT['宅'][0] + ';opacity:.6">' + svg('宅') + '</i><span>淡色：年代未详，未必在 742 年存在</span></li>',
       '<li><i class="ln" style="border-color:' + C.river + '"></i>今日河道（唐代河道与之不同）</li>',
-      '<li><i class="ln dash" style="border-color:#7f955c"></i>禁苑范围示意（只有文献四至）</li>'
+      '<li><i class="ln dash" style="border-color:#97a07a"></i>禁苑范围示意（只有文献四至）</li>'
     ].join('');
     var btn = document.getElementById('layers-btn'), panel = document.getElementById('layers');
     btn.addEventListener('click', function () {
