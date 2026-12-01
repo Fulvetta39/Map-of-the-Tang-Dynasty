@@ -980,11 +980,17 @@
       if (h.sel && byName[h.sel] != null) select(byName[h.sel]);
       var at = document.querySelector('.maplibregl-ctrl-attrib');
       if (at) at.classList.remove('maplibregl-compact-show');
-      map.once('idle', function () {
+      // 首次画完（idle）即撤下载入提示；地形等外部瓦片慢时最多等 6 秒
+      var shown = false;
+      function reveal() {
+        if (shown) return;
+        shown = true;
         var el = document.getElementById('loading');
         el.classList.add('done');
         setTimeout(function () { el.hidden = true; }, 400);
-      });
+      }
+      map.once('idle', reveal);
+      setTimeout(reveal, 6000);
     });
     map.on('moveend', writeHash);
     map.on('error', function (e) {
